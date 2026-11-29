@@ -37,7 +37,8 @@ void main() {
   });
 
   group('Customer Balance Screen Tests', () {
-    testWidgets('1. Displays loading state while balance API is in flight', (tester) async {
+    testWidgets('1. Displays loading state while balance API is in flight',
+        (tester) async {
       _setPhoneSize(tester);
       final completer = Completer<http.Response>();
       final mockClient = MockClient((request) async {
@@ -93,7 +94,9 @@ void main() {
       expect(find.text('200'), findsAtLeastNWidgets(1));
     });
 
-    testWidgets('2. Successfully renders points earned, spent, and remaining balance from API', (tester) async {
+    testWidgets(
+        '2. Successfully renders points earned, spent, and remaining balance from API',
+        (tester) async {
       _setPhoneSize(tester);
       final mockClient = MockClient((request) async {
         expect(request.url.path, '/api/v1/customer/balance');
@@ -131,12 +134,14 @@ void main() {
       expect(find.text('Points Spent'), findsAtLeastNWidgets(1));
       expect(find.text('Remaining Balance'), findsAtLeastNWidgets(1));
 
-      expect(find.text('1500'), findsAtLeastNWidgets(2)); // in summary card and breakdown
+      expect(find.text('1500'),
+          findsAtLeastNWidgets(2)); // in summary card and breakdown
       expect(find.text('450'), findsAtLeastNWidgets(2));
       expect(find.text('1050'), findsAtLeastNWidgets(2));
     });
 
-    testWidgets('3. Renders zero balance empty state correctly without errors', (tester) async {
+    testWidgets('3. Renders zero balance empty state correctly without errors',
+        (tester) async {
       _setPhoneSize(tester);
       final mockClient = MockClient((request) async {
         return http.Response(
@@ -166,10 +171,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('0'), findsAtLeastNWidgets(3));
-      expect(find.byKey(const Key('customer-balance-error-state')), findsNothing);
+      expect(
+          find.byKey(const Key('customer-balance-error-state')), findsNothing);
     });
 
-    testWidgets('4. Displays error state with retry button on API error', (tester) async {
+    testWidgets('4. Displays error state with retry button on API error',
+        (tester) async {
       _setPhoneSize(tester);
       var callCount = 0;
       final mockClient = MockClient((request) async {
@@ -231,7 +238,8 @@ void main() {
   });
 
   group('Customer Points History Screen Tests', () {
-    testWidgets('5. Displays loading state while history API is in flight', (tester) async {
+    testWidgets('5. Displays loading state while history API is in flight',
+        (tester) async {
       _setPhoneSize(tester);
       final completer = Completer<http.Response>();
       final mockClient = MockClient((request) async {
@@ -289,7 +297,8 @@ void main() {
       );
     });
 
-    testWidgets('6. Successfully renders earned and spent history transactions', (tester) async {
+    testWidgets('6. Successfully renders earned and spent history transactions',
+        (tester) async {
       _setPhoneSize(tester);
       final mockClient = MockClient((request) async {
         expect(request.url.path, '/api/v1/customer/points-history');
@@ -358,7 +367,8 @@ void main() {
       expect(find.text('Ref: PRD-TOKEN-100'), findsOneWidget);
     });
 
-    testWidgets('7. Renders empty state when no transactions exist', (tester) async {
+    testWidgets('7. Renders empty state when no transactions exist',
+        (tester) async {
       _setPhoneSize(tester);
       final mockClient = MockClient((request) async {
         return http.Response(
@@ -398,7 +408,8 @@ void main() {
       expect(find.text('No points history available yet.'), findsOneWidget);
     });
 
-    testWidgets('8. Displays error state with retry button on API failure', (tester) async {
+    testWidgets('8. Displays error state with retry button on API failure',
+        (tester) async {
       _setPhoneSize(tester);
       var callCount = 0;
       final mockClient = MockClient((request) async {
@@ -471,7 +482,9 @@ void main() {
   });
 
   group('Navigation from CustomerHomeScreen', () {
-    testWidgets('9. Navigates to CustomerBalanceScreen and returns via back button', (tester) async {
+    testWidgets(
+        '9. Navigates to CustomerBalanceScreen and returns via back button',
+        (tester) async {
       tester.view.physicalSize = const Size(1080, 2280);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.resetPhysicalSize);
@@ -479,7 +492,8 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: CustomerHomeScreen(sessionManager: sessionManager),
+          home: CustomerHomeScreen(
+              sessionManager: sessionManager, showLoyaltyTiles: true),
         ),
       );
       await tester.pumpAndSettle();
@@ -501,7 +515,9 @@ void main() {
       expect(find.byType(CustomerHomeScreen), findsOneWidget);
     });
 
-    testWidgets('10. Navigates to CustomerTransferHistoryScreen and returns via back button', (tester) async {
+    testWidgets(
+        '10. Navigates to CustomerTransferHistoryScreen and returns via back button',
+        (tester) async {
       tester.view.physicalSize = const Size(1080, 2280);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.resetPhysicalSize);
@@ -509,7 +525,8 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: CustomerHomeScreen(sessionManager: sessionManager),
+          home: CustomerHomeScreen(
+              sessionManager: sessionManager, showLoyaltyTiles: true),
         ),
       );
       await tester.pumpAndSettle();

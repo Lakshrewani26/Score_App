@@ -29,7 +29,8 @@ void main() {
       StaffHomeScreen.defaultDataSource = null;
     });
 
-    testWidgets('renders redesigned StaffHomeScreen with header, New Arrivals, and 6 action buttons',
+    testWidgets(
+        'renders redesigned StaffHomeScreen with header, New Arrivals, and 6 action buttons',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1080, 2280);
       tester.view.devicePixelRatio = 3;
@@ -64,7 +65,7 @@ void main() {
 
       // 5. New Arrivals section is displayed.
       expect(find.text('New Arrivals'), findsOneWidget);
-      expect(find.text('Newly Added'), findsOneWidget);
+      expect(find.text('Newly Added'), findsNothing);
       expect(find.text('Sample Starter Motor Pro'), findsOneWidget);
       expect(find.text('Sample Disc Brake Assembly'), findsOneWidget);
       expect(find.text('Sample Piston Kit Heavy Duty'), findsOneWidget);
@@ -164,7 +165,8 @@ void main() {
       expect(find.text('Unable to load catalogue data.'), findsNothing);
     });
 
-    testWidgets('tapping Dealers Associated action card opens StaffDealersAssociatedScreen',
+    testWidgets(
+        'tapping Dealers Associated action card opens StaffDealersAssociatedScreen',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1080, 2280);
       tester.view.devicePixelRatio = 3;

@@ -69,7 +69,7 @@ void main() {
       // Loading state is visible before future completes
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(find.text('New Arrivals'), findsOneWidget);
-      expect(find.text('Newly Added'), findsOneWidget);
+      expect(find.text('Newly Added'), findsNothing);
 
       // Complete the future
       completer.complete(generateTestProducts(2));
@@ -158,11 +158,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('No new arrivals available at this time.'), findsOneWidget);
+      expect(
+          find.text('No new arrivals available at this time.'), findsOneWidget);
       expect(find.byIcon(Icons.inventory_2_outlined), findsOneWidget);
     });
 
-    testWidgets('5. Displays error state with Retry button on failure and recovers on retry',
+    testWidgets(
+        '5. Displays error state with Retry button on failure and recovers on retry',
         (WidgetTester tester) async {
       final mockSource = MockNewArrivalsDataSource(shouldThrow: true);
 
@@ -195,7 +197,8 @@ void main() {
       expect(mockSource.callCount, 2);
     });
 
-    testWidgets('6. Displays fallback icon when product image is missing or null',
+    testWidgets(
+        '6. Displays fallback icon when product image is missing or null',
         (WidgetTester tester) async {
       final products = [
         const CatalogueProduct(
@@ -295,7 +298,8 @@ void main() {
       expect(find.text('MRP: ₹ 320.00'), findsOneWidget);
     });
 
-    testWidgets('8b. Shared widget renders partner role with MRP fallback when listPrice is null',
+    testWidgets(
+        '8b. Shared widget renders partner role with MRP fallback when listPrice is null',
         (WidgetTester tester) async {
       final products = [
         const CatalogueProduct(
@@ -391,7 +395,8 @@ void main() {
     testWidgets('11. GlobalKey reload() triggers a fresh fetch',
         (WidgetTester tester) async {
       final key = GlobalKey<NewArrivalsSectionState>();
-      final mockSource = MockNewArrivalsDataSource(products: generateTestProducts(2));
+      final mockSource =
+          MockNewArrivalsDataSource(products: generateTestProducts(2));
 
       await tester.pumpWidget(
         MaterialApp(

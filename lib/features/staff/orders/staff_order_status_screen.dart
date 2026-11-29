@@ -702,12 +702,15 @@ class _StaffOrderStatusScreenState extends State<StaffOrderStatusScreen> {
   Widget _buildHeaderRow(BuildContext context, double width) {
     return SizedBox(
       width: double.infinity,
-      height: 58,
+      height: 125,
       child: Stack(
         alignment: Alignment.center,
         children: [
-          const Center(
-            child: ScoreLogo.medium(),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 48),
+            child: Center(
+              child: ScoreLogo.large(),
+            ),
           ),
           Positioned(
             right: 0,

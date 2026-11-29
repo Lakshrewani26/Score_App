@@ -23,7 +23,9 @@ void main() {
       CustomerHomeScreen.defaultDataSource = null;
     });
 
-    testWidgets('1. Displays redesigned CustomerHomeScreen with header, New Arrivals, and 6 action buttons', (WidgetTester tester) async {
+    testWidgets(
+        '1. Displays redesigned CustomerHomeScreen with header, New Arrivals, and 6 action buttons',
+        (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1080, 2280);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.resetPhysicalSize);
@@ -38,21 +40,22 @@ void main() {
 
       // 1. Header elements
       expect(find.text('Welcome, Customer'), findsOneWidget);
-      expect(find.text('Thank you for being a valued customer!'), findsOneWidget);
+      expect(
+          find.text('Thank you for being a valued customer!'), findsOneWidget);
 
       // 2. New Arrivals section
       expect(find.text('New Arrivals'), findsOneWidget);
-      expect(find.text('Newly Added'), findsOneWidget);
+      expect(find.text('Newly Added'), findsNothing);
       expect(find.text('Sample Starter Motor'), findsOneWidget);
       expect(find.text('Sample Disc Brake Pad'), findsOneWidget);
 
-      // 3. Six Action Buttons
+      // 3. Action Buttons: 2 Wheeler and 3 Wheeler visible; loyalty tiles hidden
       expect(find.text('2 Wheeler'), findsOneWidget);
       expect(find.text('3 Wheeler'), findsOneWidget);
-      expect(find.text('Scan QR'), findsOneWidget);
-      expect(find.text('Points History'), findsOneWidget);
-      expect(find.text('Balance'), findsOneWidget);
-      expect(find.text('Transfer Points'), findsOneWidget);
+      expect(find.text('Scan QR'), findsNothing);
+      expect(find.text('Points History'), findsNothing);
+      expect(find.text('Balance'), findsNothing);
+      expect(find.text('Transfer Points'), findsNothing);
 
       // 4. Bottom Navigation Bar
       expect(find.text('Home'), findsOneWidget);
@@ -67,7 +70,9 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('2. Displays authenticated customer name in header when session is active', (WidgetTester tester) async {
+    testWidgets(
+        '2. Displays authenticated customer name in header when session is active',
+        (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1080, 2280);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.resetPhysicalSize);
@@ -95,7 +100,9 @@ void main() {
       expect(find.text('Welcome, Customer'), findsNothing);
     });
 
-    testWidgets('3. New Arrivals displays empty state when no products are available', (WidgetTester tester) async {
+    testWidgets(
+        '3. New Arrivals displays empty state when no products are available',
+        (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1080, 2280);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.resetPhysicalSize);
@@ -113,10 +120,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('New Arrivals'), findsOneWidget);
-      expect(find.text('No new arrivals available at this time.'), findsOneWidget);
+      expect(
+          find.text('No new arrivals available at this time.'), findsOneWidget);
     });
 
-    testWidgets('4. New Arrivals displays loading indicator while fetching items', (WidgetTester tester) async {
+    testWidgets(
+        '4. New Arrivals displays loading indicator while fetching items',
+        (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1080, 2280);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.resetPhysicalSize);
@@ -140,7 +150,9 @@ void main() {
       expect(find.text('Sample Starter Motor'), findsOneWidget);
     });
 
-    testWidgets('5. Tapping a New Arrival card opens the Product Details modal sheet', (WidgetTester tester) async {
+    testWidgets(
+        '5. Tapping a New Arrival card opens the Product Details modal sheet',
+        (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1080, 2280);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.resetPhysicalSize);
@@ -221,7 +233,8 @@ void main() {
       expect(find.text('Unable to load catalogue data.'), findsNothing);
     });
 
-    testWidgets('8. Tapping Scan QR opens CustomerQrScannerSheet in scan mode', (WidgetTester tester) async {
+    testWidgets('8. Tapping Scan QR opens CustomerQrScannerSheet in scan mode',
+        (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1080, 2280);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.resetPhysicalSize);
@@ -229,7 +242,7 @@ void main() {
 
       await tester.pumpWidget(
         const MaterialApp(
-          home: CustomerHomeScreen(),
+          home: CustomerHomeScreen(showLoyaltyTiles: true),
         ),
       );
       await tester.pumpAndSettle();
@@ -249,7 +262,8 @@ void main() {
       expect(find.byType(CustomerQrScannerSheet), findsNothing);
     });
 
-    testWidgets('9. Tapping Points History opens CustomerTransferHistoryScreen', (WidgetTester tester) async {
+    testWidgets('9. Tapping Points History opens CustomerTransferHistoryScreen',
+        (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1080, 2280);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.resetPhysicalSize);
@@ -257,7 +271,7 @@ void main() {
 
       await tester.pumpWidget(
         const MaterialApp(
-          home: CustomerHomeScreen(),
+          home: CustomerHomeScreen(showLoyaltyTiles: true),
         ),
       );
       await tester.pumpAndSettle();
@@ -270,10 +284,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(CustomerTransferHistoryScreen), findsOneWidget);
-      expect(find.text('View your recent transfer transactions'), findsOneWidget);
+      expect(
+          find.text('View your recent transfer transactions'), findsOneWidget);
     });
 
-    testWidgets('10. Tapping Balance opens CustomerBalanceScreen with values', (WidgetTester tester) async {
+    testWidgets('10. Tapping Balance opens CustomerBalanceScreen with values',
+        (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1080, 2280);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.resetPhysicalSize);
@@ -281,7 +297,7 @@ void main() {
 
       await tester.pumpWidget(
         const MaterialApp(
-          home: CustomerHomeScreen(),
+          home: CustomerHomeScreen(showLoyaltyTiles: true),
         ),
       );
       await tester.pumpAndSettle();
@@ -301,7 +317,9 @@ void main() {
       expect(find.text('—'), findsAtLeastNWidgets(3));
     });
 
-    testWidgets('11. CustomerBalanceScreen displays configured balance values correctly', (WidgetTester tester) async {
+    testWidgets(
+        '11. CustomerBalanceScreen displays configured balance values correctly',
+        (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1080, 2280);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.resetPhysicalSize);
@@ -327,7 +345,9 @@ void main() {
       expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
     });
 
-    testWidgets('12. Tapping Transfer Points opens scanner in transferPoints mode', (WidgetTester tester) async {
+    testWidgets(
+        '12. Tapping Transfer Points opens scanner in transferPoints mode',
+        (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1080, 2280);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.resetPhysicalSize);
@@ -335,7 +355,7 @@ void main() {
 
       await tester.pumpWidget(
         const MaterialApp(
-          home: CustomerHomeScreen(),
+          home: CustomerHomeScreen(showLoyaltyTiles: true),
         ),
       );
       await tester.pumpAndSettle();
@@ -356,7 +376,9 @@ void main() {
       expect(find.byType(CustomerQrScannerSheet), findsNothing);
     });
 
-    testWidgets('13. Bottom navigation Profile button navigates to CustomerProfileScreen', (WidgetTester tester) async {
+    testWidgets(
+        '13. Bottom navigation Profile button navigates to CustomerProfileScreen',
+        (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1080, 2280);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.resetPhysicalSize);
@@ -378,7 +400,9 @@ void main() {
       expect(find.text('Your account details'), findsOneWidget);
     });
 
-    testWidgets('14. Customer login does not create a fake authenticated session', (WidgetTester tester) async {
+    testWidgets(
+        '14. Customer login does not create a fake authenticated session',
+        (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1080, 2280);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.resetPhysicalSize);

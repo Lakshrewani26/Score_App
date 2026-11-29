@@ -351,8 +351,11 @@ class _StaffOrderSummaryScreenState extends State<StaffOrderSummaryScreen> {
               ),
             ),
           ),
-          const Center(
-            child: ScoreLogo.medium(),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 48),
+            child: Center(
+              child: ScoreLogo.large(),
+            ),
           ),
         ],
       ),

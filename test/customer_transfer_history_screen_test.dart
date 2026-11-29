@@ -5,7 +5,8 @@ import 'package:score_app/features/customer/profile/customer_profile_screen.dart
 import 'package:score_app/features/customer/transfer_history/customer_transfer_history_screen.dart';
 
 void main() {
-  testWidgets('displays an honest empty state without fabricated transactions', (WidgetTester tester) async {
+  testWidgets('displays an honest empty state without fabricated transactions',
+      (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2280);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.resetPhysicalSize);
@@ -37,7 +38,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('transaction container has bounded height leaving visible background space below it', (WidgetTester tester) async {
+  testWidgets(
+      'transaction container has bounded height leaving visible background space below it',
+      (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2280);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.resetPhysicalSize);
@@ -57,7 +60,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('empty state preserves the fixed header and bottom nav', (WidgetTester tester) async {
+  testWidgets('empty state preserves the fixed header and bottom nav',
+      (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 1920);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.resetPhysicalSize);
@@ -85,7 +89,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('navigates from CustomerHomeScreen to CustomerTransferHistoryScreen when Points History is tapped', (WidgetTester tester) async {
+  testWidgets(
+      'navigates from CustomerHomeScreen to CustomerTransferHistoryScreen when Points History is tapped',
+      (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2280);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.resetPhysicalSize);
@@ -93,7 +99,7 @@ void main() {
 
     await tester.pumpWidget(
       const MaterialApp(
-        home: CustomerHomeScreen(),
+        home: CustomerHomeScreen(showLoyaltyTiles: true),
       ),
     );
     await tester.pumpAndSettle();
@@ -112,7 +118,9 @@ void main() {
     );
   });
 
-  testWidgets('navigates from CustomerTransferHistoryScreen to CustomerHomeScreen via top back button', (WidgetTester tester) async {
+  testWidgets(
+      'navigates from CustomerTransferHistoryScreen to CustomerHomeScreen via top back button',
+      (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2280);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.resetPhysicalSize);
@@ -120,7 +128,7 @@ void main() {
 
     await tester.pumpWidget(
       const MaterialApp(
-        home: CustomerHomeScreen(),
+        home: CustomerHomeScreen(showLoyaltyTiles: true),
       ),
     );
     await tester.pumpAndSettle();
@@ -137,7 +145,9 @@ void main() {
     expect(find.byType(CustomerHomeScreen), findsOneWidget);
   });
 
-  testWidgets('navigates from CustomerTransferHistoryScreen to CustomerHomeScreen via bottom nav Home button', (WidgetTester tester) async {
+  testWidgets(
+      'navigates from CustomerTransferHistoryScreen to CustomerHomeScreen via bottom nav Home button',
+      (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2280);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.resetPhysicalSize);
@@ -156,7 +166,9 @@ void main() {
     expect(find.byType(CustomerHomeScreen), findsOneWidget);
   });
 
-  testWidgets('navigates from CustomerTransferHistoryScreen to CustomerProfileScreen via bottom nav Profile button', (WidgetTester tester) async {
+  testWidgets(
+      'navigates from CustomerTransferHistoryScreen to CustomerProfileScreen via bottom nav Profile button',
+      (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2280);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.resetPhysicalSize);

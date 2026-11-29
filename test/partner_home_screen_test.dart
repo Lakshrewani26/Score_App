@@ -41,11 +41,12 @@ void main() {
 
       // 1. Partner Header elements
       expect(find.text('Welcome, Partner'), findsOneWidget);
-      expect(find.text('Thanks for being our valuable partner!'), findsOneWidget);
+      expect(
+          find.text('Thanks for being our valuable partner!'), findsOneWidget);
 
       // 2. New Arrivals section
       expect(find.text('New Arrivals'), findsOneWidget);
-      expect(find.text('Newly Added'), findsOneWidget);
+      expect(find.text('Newly Added'), findsNothing);
       expect(find.text('Sample Starter Motor Pro'), findsOneWidget);
       expect(find.text('Sample Disc Brake Assembly'), findsOneWidget);
 
@@ -255,8 +256,7 @@ void main() {
       expect(find.byType(PartnerMyOrdersScreen), findsOneWidget);
     });
 
-    testWidgets(
-        '9. Tapping Transfer Points opens PartnerTransferPointsScreen',
+    testWidgets('9. Tapping Transfer Points opens PartnerTransferPointsScreen',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1080, 2280);
       tester.view.devicePixelRatio = 3;
@@ -279,8 +279,7 @@ void main() {
       expect(find.text('Transfer points to staff securely'), findsOneWidget);
     });
 
-    testWidgets(
-        '10. Tapping Points History opens PartnerTransferHistoryScreen',
+    testWidgets('10. Tapping Points History opens PartnerTransferHistoryScreen',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1080, 2280);
       tester.view.devicePixelRatio = 3;

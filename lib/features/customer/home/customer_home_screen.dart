@@ -18,11 +18,17 @@ class CustomerHomeScreen extends StatefulWidget {
     super.key,
     this.sessionManager,
     this.newArrivalsDataSource,
+    this.showLoyaltyTiles = false,
   });
 
   final CustomerSessionManager? sessionManager;
   final NewArrivalsDataSource? newArrivalsDataSource;
+  final bool showLoyaltyTiles;
   static NewArrivalsDataSource? defaultDataSource;
+  static bool? defaultShowLoyaltyTiles;
+
+  bool get effectiveShowLoyaltyTiles =>
+      showLoyaltyTiles || (defaultShowLoyaltyTiles ?? false);
 
   @override
   State<CustomerHomeScreen> createState() => _CustomerHomeScreenState();
@@ -117,7 +123,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   Widget _buildHeaderRow(BuildContext context, double width) {
     return const Center(
-      child: ScoreLogo.medium(),
+      child: ScoreLogo.large(),
     );
   }
 
@@ -364,93 +370,98 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: _buildActionCard(
-                icon: Icons.qr_code_scanner_rounded,
-                iconColor: const Color(0xFF0755C7),
-                iconBgColor: const Color(0xFFD4F0FF),
-                label: 'Scan QR',
-                accentColor: const Color(0xFF00B0FF),
-                onTap: () async {
-                  await CustomerQrScannerSheet.show(
-                    context,
-                    autoSubmit: true,
-                    onScanSuccess: (scanResult) {
-                      if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'Awarded ${scanResult.pointsAwarded} loyalty points! New balance: ${scanResult.newBalance}',
+        // Loyalty action tiles (Scan QR, Points History, Balance, Transfer Points)
+        // are temporarily hidden from the Customer Home screen UI.
+        // Functionality, screens, routes, and services remain fully preserved.
+        if (widget.effectiveShowLoyaltyTiles) ...[
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _buildActionCard(
+                  icon: Icons.qr_code_scanner_rounded,
+                  iconColor: const Color(0xFF0755C7),
+                  iconBgColor: const Color(0xFFD4F0FF),
+                  label: 'Scan QR',
+                  accentColor: const Color(0xFF00B0FF),
+                  onTap: () async {
+                    await CustomerQrScannerSheet.show(
+                      context,
+                      autoSubmit: true,
+                      onScanSuccess: (scanResult) {
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Awarded ${scanResult.pointsAwarded} loyalty points! New balance: ${scanResult.newBalance}',
+                              ),
+                              backgroundColor: const Color(0xFF16A34A),
+                              behavior: SnackBarBehavior.floating,
                             ),
-                            backgroundColor: const Color(0xFF16A34A),
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
-                      }
-                    },
-                  );
-                },
+                          );
+                        }
+                      },
+                    );
+                  },
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildActionCard(
-                icon: Icons.history_rounded,
-                iconColor: const Color(0xFFD97706),
-                iconBgColor: const Color(0xFFFEF3C7),
-                label: 'Points History',
-                accentColor: const Color(0xFFF59E0B),
-                onTap: () {
-                  _pushAndReload(
-                    CustomerTransferHistoryScreen(
-                      sessionManager: _session,
-                    ),
-                  );
-                },
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildActionCard(
+                  icon: Icons.history_rounded,
+                  iconColor: const Color(0xFFD97706),
+                  iconBgColor: const Color(0xFFFEF3C7),
+                  label: 'Points History',
+                  accentColor: const Color(0xFFF59E0B),
+                  onTap: () {
+                    _pushAndReload(
+                      CustomerTransferHistoryScreen(
+                        sessionManager: _session,
+                      ),
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: _buildActionCard(
-                icon: Icons.account_balance_wallet_rounded,
-                iconColor: const Color(0xFF673AB7),
-                iconBgColor: const Color(0xFFEADBFF),
-                label: 'Balance',
-                accentColor: const Color(0xFF9C27B0),
-                onTap: () {
-                  _pushAndReload(
-                    CustomerBalanceScreen(
-                      sessionManager: _session,
-                    ),
-                  );
-                },
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _buildActionCard(
+                  icon: Icons.account_balance_wallet_rounded,
+                  iconColor: const Color(0xFF673AB7),
+                  iconBgColor: const Color(0xFFEADBFF),
+                  label: 'Balance',
+                  accentColor: const Color(0xFF9C27B0),
+                  onTap: () {
+                    _pushAndReload(
+                      CustomerBalanceScreen(
+                        sessionManager: _session,
+                      ),
+                    );
+                  },
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildActionCard(
-                icon: Icons.swap_horiz_rounded,
-                iconColor: const Color(0xFF00897B),
-                iconBgColor: const Color(0xFFD2F5EC),
-                label: 'Transfer Points',
-                accentColor: const Color(0xFF14B8A6),
-                onTap: () {
-                  CustomerQrScannerSheet.show(
-                    context,
-                    mode: ScannerMode.transferPoints,
-                  );
-                },
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildActionCard(
+                  icon: Icons.swap_horiz_rounded,
+                  iconColor: const Color(0xFF00897B),
+                  iconBgColor: const Color(0xFFD2F5EC),
+                  label: 'Transfer Points',
+                  accentColor: const Color(0xFF14B8A6),
+                  onTap: () {
+                    CustomerQrScannerSheet.show(
+                      context,
+                      mode: ScannerMode.transferPoints,
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -704,5 +715,3 @@ class _CardAccentWavePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
-
-
