@@ -5,7 +5,9 @@ import 'package:score_app/features/customer/home/customer_home_screen.dart';
 import 'package:score_app/features/customer/qr_scanner/customer_qr_scanner.dart';
 
 void main() {
-  testWidgets('CustomerQrScannerSheet in Scan mode displays required UI elements AND Enter Code Manually', (WidgetTester tester) async {
+  testWidgets(
+      'CustomerQrScannerSheet in Scan mode displays required UI elements AND Enter Code Manually',
+      (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2280);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.resetPhysicalSize);
@@ -16,7 +18,8 @@ void main() {
         home: Builder(
           builder: (context) => Scaffold(
             body: ElevatedButton(
-              onPressed: () => CustomerQrScannerSheet.show(context, mode: ScannerMode.scan),
+              onPressed: () =>
+                  CustomerQrScannerSheet.show(context, mode: ScannerMode.scan),
               child: const Text('Open Scanner'),
             ),
           ),
@@ -43,7 +46,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Tapping Enter Code Manually in Scan mode opens manual code entry dialog', (WidgetTester tester) async {
+  testWidgets(
+      'Tapping Enter Code Manually in Scan mode opens manual code entry dialog',
+      (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2280);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.resetPhysicalSize);
@@ -54,7 +59,8 @@ void main() {
         home: Builder(
           builder: (context) => Scaffold(
             body: ElevatedButton(
-              onPressed: () => CustomerQrScannerSheet.show(context, mode: ScannerMode.scan),
+              onPressed: () =>
+                  CustomerQrScannerSheet.show(context, mode: ScannerMode.scan),
               child: const Text('Open Scanner'),
             ),
           ),
@@ -72,7 +78,8 @@ void main() {
 
     // Verify dialog opens
     expect(find.byType(AlertDialog), findsOneWidget);
-    expect(find.widgetWithText(AlertDialog, 'Enter Code Manually'), findsOneWidget);
+    expect(find.widgetWithText(AlertDialog, 'Enter Code Manually'),
+        findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
     expect(find.text('Enter product code'), findsOneWidget);
     expect(find.text('Cancel'), findsOneWidget);
@@ -90,7 +97,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets("Tapping Scan QR on CustomerHome opens popup modal with Enter Code Manually", (WidgetTester tester) async {
+  testWidgets(
+      "Tapping Scan QR on CustomerHome opens popup modal with Enter Code Manually",
+      (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2280);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.resetPhysicalSize);
@@ -98,7 +107,7 @@ void main() {
 
     await tester.pumpWidget(
       const MaterialApp(
-        home: CustomerHomeScreen(),
+        home: CustomerHomeScreen(showLoyaltyTiles: true),
       ),
     );
     await tester.pumpAndSettle();
@@ -130,7 +139,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('CustomerQrScannerSheet renders without overflow on smaller mobile viewports', (WidgetTester tester) async {
+  testWidgets(
+      'CustomerQrScannerSheet renders without overflow on smaller mobile viewports',
+      (WidgetTester tester) async {
     tester.view.physicalSize = const Size(720, 1280);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.resetPhysicalSize);
@@ -138,7 +149,7 @@ void main() {
 
     await tester.pumpWidget(
       const MaterialApp(
-        home: CustomerHomeScreen(),
+        home: CustomerHomeScreen(showLoyaltyTiles: true),
       ),
     );
     await tester.pumpAndSettle();
@@ -155,7 +166,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Tapping Transfer Points on CustomerHome opens scanner in TransferPoints mode WITHOUT Enter Code Manually', (WidgetTester tester) async {
+  testWidgets(
+      'Tapping Transfer Points on CustomerHome opens scanner in TransferPoints mode WITHOUT Enter Code Manually',
+      (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2280);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.resetPhysicalSize);
@@ -163,7 +176,7 @@ void main() {
 
     await tester.pumpWidget(
       const MaterialApp(
-        home: CustomerHomeScreen(),
+        home: CustomerHomeScreen(showLoyaltyTiles: true),
       ),
     );
     await tester.pumpAndSettle();

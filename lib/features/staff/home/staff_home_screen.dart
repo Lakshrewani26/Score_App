@@ -122,54 +122,54 @@ class _StaffHomeScreenState extends State<StaffHomeScreen> {
                       parent: BouncingScrollPhysics(),
                     ),
                     child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: height - 68),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Center(
-                        child: SizedBox(
-                          width: contentWidth,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              const SizedBox(height: 14),
-                              _buildHeaderRow(context, width),
-                              const SizedBox(height: 8),
-                              Text(
-                                _greeting,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: _royalBlue,
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.w800,
-                                  height: 1.1,
+                      constraints: BoxConstraints(minHeight: height - 68),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Center(
+                          child: SizedBox(
+                            width: contentWidth,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                const SizedBox(height: 14),
+                                _buildHeaderRow(context, width),
+                                const SizedBox(height: 8),
+                                Text(
+                                  _greeting,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: _royalBlue,
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.1,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                _subtitle,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: _royalBlue,
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
-                                  height: 1.2,
+                                const SizedBox(height: 4),
+                                Text(
+                                  _subtitle,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: _royalBlue,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    height: 1.2,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 8),
-                              const _AccentBars(),
-                              const SizedBox(height: 14),
-                              _buildNewArrivalsSection(),
-                              const SizedBox(height: 14),
-                              _buildSixActionButtonsGrid(context),
-                              const SizedBox(height: 20),
-                            ],
+                                const SizedBox(height: 8),
+                                const _AccentBars(),
+                                const SizedBox(height: 14),
+                                _buildNewArrivalsSection(),
+                                const SizedBox(height: 14),
+                                _buildSixActionButtonsGrid(context),
+                                const SizedBox(height: 20),
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
               ],
             );
           },
@@ -182,7 +182,7 @@ class _StaffHomeScreenState extends State<StaffHomeScreen> {
   /// Centered logo with notification bell completely removed.
   Widget _buildHeaderRow(BuildContext context, double width) {
     return const Center(
-      child: ScoreLogo.medium(),
+      child: ScoreLogo.large(),
     );
   }
 
@@ -1050,5 +1050,3 @@ class _CardAccentWavePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
-
-

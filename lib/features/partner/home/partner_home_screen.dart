@@ -156,7 +156,7 @@ class _PartnerHomeScreenState extends State<PartnerHomeScreen> {
 
   Widget _buildHeaderRow(BuildContext context, double width) {
     return const Center(
-      child: ScoreLogo.medium(),
+      child: ScoreLogo.large(),
     );
   }
 
@@ -452,7 +452,8 @@ class _PartnerHomeScreenState extends State<PartnerHomeScreen> {
                 accentColor: const Color(0xFF00B0FF),
                 onTap: () {
                   _pushAndReload(
-                    const PartnerTwoWheelerCatalogueScreen(showCategoryList: true),
+                    const PartnerTwoWheelerCatalogueScreen(
+                        showCategoryList: true),
                   );
                 },
               ),
@@ -467,7 +468,8 @@ class _PartnerHomeScreenState extends State<PartnerHomeScreen> {
                 accentColor: const Color(0xFFFF5252),
                 onTap: () {
                   _pushAndReload(
-                    const PartnerThreeWheelerCatalogueScreen(showCategoryList: true),
+                    const PartnerThreeWheelerCatalogueScreen(
+                        showCategoryList: true),
                   );
                 },
               ),
@@ -824,5 +826,3 @@ class _CardAccentWavePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
-
-

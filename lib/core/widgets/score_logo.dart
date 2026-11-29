@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 /// Predefined size variants for the Score logo.
@@ -98,19 +99,20 @@ class ScoreLogo extends StatelessWidget {
   /// Accessibility label.
   final String semanticLabel;
 
-  /// Asset path for the blended Score logo.
-  static const String assetPath = 'assets/images/app_logo_blended.png';
+  /// Asset path for the new Score logo.
+  static const String assetPath = 'assets/images/score_logo.png';
 
-  /// Native aspect ratio (width / height = 390 / 222).
-  static const double aspectRatio = 390.0 / 222.0;
+  /// Native aspect ratio (width / height = 1353 / 596).
+  static const double aspectRatio = 1353.0 / 596.0;
 
   /// Default dimensions for predefined variants.
+  /// Standardized to the reference Login page logo size (height: 125.0).
   static const Size smallDimensions =
-      Size(32.0 * aspectRatio, 32.0); // ~56.2 x 32.0
+      Size(32.0 * aspectRatio, 32.0); // ~72.6 x 32.0
   static const Size mediumDimensions =
-      Size(56.0 * aspectRatio, 56.0); // ~98.4 x 56.0
+      Size(125.0 * aspectRatio, 125.0); // ~283.8 x 125.0
   static const Size largeDimensions =
-      Size(125.0 * aspectRatio, 125.0); // ~219.6 x 125.0
+      Size(125.0 * aspectRatio, 125.0); // ~283.8 x 125.0
 
   /// Brand royal blue color used for fallback text.
   static const Color _brandRoyalBlue = Color(0xFF083FA5);
@@ -143,21 +145,41 @@ class ScoreLogo extends StatelessWidget {
   Widget build(BuildContext context) {
     final targetSize = _resolveDimensions();
 
-    final logoImage = Image.asset(
-      assetPath,
-      width: targetSize.width,
-      height: targetSize.height,
-      fit: fit,
-      alignment: alignment,
-      opacity: opacity != null ? AlwaysStoppedAnimation(opacity!) : null,
-      semanticLabel: semanticLabel,
-      errorBuilder: (context, error, stackTrace) => _buildFallback(targetSize),
-    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        double scale = 1.0;
 
-    return SizedBox(
-      width: targetSize.width,
-      height: targetSize.height,
-      child: logoImage,
+        if (constraints.maxWidth.isFinite && targetSize.width > 0) {
+          scale = math.min(scale, constraints.maxWidth / targetSize.width);
+        }
+
+        if (constraints.maxHeight.isFinite && targetSize.height > 0) {
+          scale = math.min(scale, constraints.maxHeight / targetSize.height);
+        }
+
+        scale = math.max(0.0, scale);
+
+        final effectiveWidth = targetSize.width * scale;
+        final effectiveHeight = targetSize.height * scale;
+
+        final logoImage = Image.asset(
+          assetPath,
+          width: effectiveWidth,
+          height: effectiveHeight,
+          fit: fit,
+          alignment: alignment,
+          opacity: opacity != null ? AlwaysStoppedAnimation(opacity!) : null,
+          semanticLabel: semanticLabel,
+          errorBuilder: (context, error, stackTrace) =>
+              _buildFallback(Size(effectiveWidth, effectiveHeight)),
+        );
+
+        return SizedBox(
+          width: effectiveWidth,
+          height: effectiveHeight,
+          child: logoImage,
+        );
+      },
     );
   }
 

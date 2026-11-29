@@ -108,22 +108,6 @@ class NewArrivalsSectionState extends State<NewArrivalsSection> {
                 ),
               ),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEAF5FF),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: cardBorderBlue, width: 1),
-              ),
-              child: const Text(
-                'Newly Added',
-                style: TextStyle(
-                  color: royalBlue,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
           ],
         ),
         SizedBox(height: isStaff ? 8 : 10),
@@ -247,7 +231,8 @@ class NewArrivalsSectionState extends State<NewArrivalsSection> {
               borderRadius: BorderRadius.circular(12),
               onTap: _loadProducts,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
                 decoration: BoxDecoration(
                   color: const Color(0xFFEAF5FF),
                   borderRadius: BorderRadius.circular(12),
@@ -325,13 +310,16 @@ class NewArrivalsSectionState extends State<NewArrivalsSection> {
                 Padding(
                   padding: EdgeInsets.symmetric(
                     horizontal: 8,
-                    vertical: isStaff ? 4 : (widget.role == NewArrivalsRole.partner ? 6 : 10),
+                    vertical: isStaff
+                        ? 4
+                        : (widget.role == NewArrivalsRole.partner ? 6 : 10),
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      _buildProductImageOrPlaceholder(product.imageUrl, isStaff ? 64 : 70),
+                      _buildProductImageOrPlaceholder(
+                          product.imageUrl, isStaff ? 64 : 70),
                       SizedBox(height: isStaff ? 2 : 4),
                       Text(
                         product.name,
@@ -340,7 +328,9 @@ class NewArrivalsSectionState extends State<NewArrivalsSection> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: royalBlue,
-                          fontSize: widget.role == NewArrivalsRole.customer ? 13.5 : 13,
+                          fontSize: widget.role == NewArrivalsRole.customer
+                              ? 13.5
+                              : 13,
                           fontWeight: FontWeight.w800,
                           height: 1.15,
                         ),
@@ -570,7 +560,8 @@ class NewArrivalsSectionState extends State<NewArrivalsSection> {
                     color: Color(0xFFDCEBFE),
                   ),
                   child: ClipOval(
-                    child: (product.imageUrl != null && product.imageUrl!.trim().isNotEmpty)
+                    child: (product.imageUrl != null &&
+                            product.imageUrl!.trim().isNotEmpty)
                         ? Image.network(
                             product.imageUrl!,
                             width: 70,
@@ -603,7 +594,8 @@ class NewArrivalsSectionState extends State<NewArrivalsSection> {
                 ),
                 const SizedBox(height: 6),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
                     color: const Color(0xFFEAF5FF),
                     borderRadius: BorderRadius.circular(12),
@@ -640,7 +632,8 @@ class NewArrivalsSectionState extends State<NewArrivalsSection> {
                 const SizedBox(height: 12),
                 if (role == NewArrivalsRole.customer)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                     decoration: BoxDecoration(
                       color: const Color(0xFFDCEBFE),
                       borderRadius: BorderRadius.circular(16),
@@ -657,11 +650,13 @@ class NewArrivalsSectionState extends State<NewArrivalsSection> {
                 else ...[
                   if (product.listPrice != null) ...[
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 6),
                       decoration: BoxDecoration(
                         color: const Color(0xFFE8F5E9),
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFFA5D6A7), width: 1),
+                        border: Border.all(
+                            color: const Color(0xFFA5D6A7), width: 1),
                       ),
                       child: Text(
                         'List Price: ${product.displayListPrice}',
@@ -683,11 +678,13 @@ class NewArrivalsSectionState extends State<NewArrivalsSection> {
                     ),
                   ] else ...[
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 6),
                       decoration: BoxDecoration(
                         color: const Color(0xFFFFF8E1),
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFFFFE082), width: 1),
+                        border: Border.all(
+                            color: const Color(0xFFFFE082), width: 1),
                       ),
                       child: Text(
                         'Price: ${product.displayPrice}',
@@ -700,7 +697,8 @@ class NewArrivalsSectionState extends State<NewArrivalsSection> {
                     ),
                   ],
                 ],
-                if (product.description != null && product.description!.trim().isNotEmpty) ...[
+                if (product.description != null &&
+                    product.description!.trim().isNotEmpty) ...[
                   const SizedBox(height: 14),
                   Container(
                     width: double.infinity,
