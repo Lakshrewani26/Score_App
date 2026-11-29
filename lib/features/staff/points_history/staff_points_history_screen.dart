@@ -295,8 +295,11 @@ class _StaffPointsHistoryScreenState extends State<StaffPointsHistoryScreen> {
               ),
             ),
           ),
-          const Center(
-            child: ScoreLogo.medium(),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 48),
+            child: Center(
+              child: ScoreLogo.large(),
+            ),
           ),
         ],
       ),

@@ -58,7 +58,7 @@ class _PartnerProfileScreenState extends State<PartnerProfileScreen> {
                             children: [
                               SizedBox(height: height * 0.055),
                               const Center(
-                                child: ScoreLogo.medium(),
+                                child: ScoreLogo.large(),
                               ),
                               const SizedBox(height: 16),
                               const Text(

@@ -288,8 +288,11 @@ class _PartnerBalanceScreenState extends State<PartnerBalanceScreen> {
             ),
           ),
         ),
-        const Center(
-          child: ScoreLogo.medium(),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 48),
+          child: Center(
+            child: ScoreLogo.large(),
+          ),
         ),
       ],
     );
