@@ -439,7 +439,7 @@ class NewArrivalsSectionState extends State<NewArrivalsSection> {
             ),
           ),
           child: Text(
-            product.displayPrice,
+            'MRP (fallback): ${product.displayPrice}',
             style: const TextStyle(
               color: Color(0xFFE65100),
               fontSize: 11,
@@ -679,12 +679,23 @@ class NewArrivalsSectionState extends State<NewArrivalsSection> {
                             color: const Color(0xFFFFE082), width: 1),
                       ),
                       child: Text(
-                        'Price: ${product.displayPrice}',
+                        role == NewArrivalsRole.staff
+                            ? 'List Price (temporary MRP fallback)'
+                            : 'List Price: ${product.displayPrice} (temporary MRP fallback)',
                         style: const TextStyle(
                           color: Color(0xFFE65100),
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
                         ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'MRP: ${product.displayPrice}',
+                      style: const TextStyle(
+                        color: Color(0xFF757575),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],

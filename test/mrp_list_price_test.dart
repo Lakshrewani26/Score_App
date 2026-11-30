@@ -67,7 +67,7 @@ void main() {
       // Verify both fields exist
       expect(find.byKey(const Key('product_form_price_input')), findsOneWidget);
       expect(find.byKey(const Key('product_form_list_price_input')), findsOneWidget);
-      expect(find.text('MRP (₹) (Optional)'), findsOneWidget);
+      expect(find.text('MRP (₹) (Auto-calculated: List Price + 14%)'), findsOneWidget);
       expect(find.text('List Price (₹) *'), findsOneWidget);
 
       // Enter code and name, but no list price
@@ -114,7 +114,7 @@ void main() {
         categoryName: 'Filters',
         categoryIsActive: true,
         vehicleType: '2-Wheeler',
-        price: 500.0,
+        price: 478.80,
         listPrice: 420.0,
         description: null,
         imageUrl: null,
@@ -138,9 +138,14 @@ void main() {
       final mrpField = tester.widget<TextFormField>(find.byKey(const Key('product_form_price_input')));
       final listPriceField = tester.widget<TextFormField>(find.byKey(const Key('product_form_list_price_input')));
 
-      expect(mrpField.controller?.text, '500.0');
+      expect(mrpField.controller?.text, '478.80');
       expect(listPriceField.controller?.text, '420.0');
       expect(find.text('List Price (₹) (Optional)'), findsOneWidget);
+
+      // Updating List Price automatically recalculates MRP
+      await tester.enterText(find.byKey(const Key('product_form_list_price_input')), '1000.00');
+      await tester.pumpAndSettle();
+      expect(mrpField.controller?.text, '1140.00');
     });
   });
 
@@ -170,8 +175,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('₹ 1,500.00'), findsOneWidget);
-      expect(find.text('List: ₹ 1,200.00'), findsOneWidget);
+      expect(find.text('MRP: ₹ 1,500.00'), findsOneWidget);
+      expect(find.text('List Price: ₹ 1,200.00'), findsOneWidget);
     });
 
     testWidgets('AdminProductDetailSheet displays both MRP and List Price', (tester) async {
@@ -244,6 +249,7 @@ void main() {
               vehicleType: '2-Wheeler',
               title: '2-Wheeler Parts',
               heroCaption: 'Browse parts',
+              enablePartnerQuantitySelection: true,
             ),
           ),
         ),
@@ -251,11 +257,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Piston Kit'), findsOneWidget);
-      expect(find.text('₹ 1,200.00 List'), findsOneWidget); // List price
+      expect(find.text('List Price: ₹ 1,200.00'), findsOneWidget);
       expect(find.text('MRP: ₹ 1,500.00'), findsOneWidget);
     });
 
-    testWidgets('displays MRP only when list_price is null (e.g. Customer view)', (tester) async {
+    testWidgets('Customer view displays MRP only and NEVER displays List Price even if list_price is present', (tester) async {
       final client = MockClient((req) async {
         if (req.url.path == '/api/v1/categories') {
           return http.Response(jsonEncode([{'id': 1, 'name': 'Engine', 'description': null}]), 200);
@@ -271,8 +277,8 @@ void main() {
                 'name': 'Spark Plug',
                 'description': 'Spark plug',
                 'vehicle_type': '2-Wheeler',
-                'price': 250.0,
-                'list_price': null,
+                'price': 1140.0,
+                'list_price': 1000.0,
                 'image_url': null,
               }
             ],
@@ -292,6 +298,7 @@ void main() {
               vehicleType: '2-Wheeler',
               title: '2-Wheeler Parts',
               heroCaption: 'Browse parts',
+              enablePartnerQuantitySelection: false,
             ),
           ),
         ),
@@ -299,9 +306,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Spark Plug'), findsOneWidget);
-      expect(find.text('₹ 250.00'), findsOneWidget);
+      expect(find.text('₹ 1,140.00'), findsOneWidget);
       expect(find.text('MRP'), findsOneWidget);
-      expect(find.text('List Price'), findsNothing);
+      expect(find.textContaining('List Price'), findsNothing);
+      expect(find.textContaining('1,000.00'), findsNothing);
     });
   });
 

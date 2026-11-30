@@ -214,6 +214,7 @@ class _CatalogueProductListScreenState
         return _ProductDetailSheet(
           productId: product.id,
           api: widget.api,
+          enablePartnerQuantitySelection: widget.enablePartnerQuantitySelection,
         );
       },
     );
@@ -909,7 +910,7 @@ class _CatalogueProductListScreenState
                     ),
                   ),
                   const SizedBox(height: 4),
-                  if (product.listPrice != null) ...[
+                  if (widget.enablePartnerQuantitySelection && product.listPrice != null) ...[
                     Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -925,7 +926,7 @@ class _CatalogueProductListScreenState
                             ),
                           ),
                           child: Text(
-                            '${product.displayListPrice} List',
+                            'List Price: ${product.displayListPrice}',
                             style: const TextStyle(
                               color: Color(0xFF2E7D32),
                               fontSize: 12,
@@ -1036,10 +1037,15 @@ class _CatalogueProductListScreenState
 }
 
 class _ProductDetailSheet extends StatefulWidget {
-  const _ProductDetailSheet({required this.productId, required this.api});
+  const _ProductDetailSheet({
+    required this.productId,
+    required this.api,
+    this.enablePartnerQuantitySelection = false,
+  });
 
   final int productId;
   final CatalogueApi api;
+  final bool enablePartnerQuantitySelection;
 
   @override
   State<_ProductDetailSheet> createState() => _ProductDetailSheetState();
@@ -1134,7 +1140,7 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  if (product.listPrice != null) ...[
+                  if (widget.enablePartnerQuantitySelection && product.listPrice != null) ...[
                     Wrap(
                       spacing: 12,
                       runSpacing: 8,
@@ -1156,7 +1162,7 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               const Text(
-                                'List Price (Order Price)',
+                                'List Price',
                                 style: TextStyle(
                                   color: Color(0xFF1B5E20),
                                   fontSize: 11,
@@ -1209,18 +1215,32 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
                   ] else ...[
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 8),
+                          horizontal: 14, vertical: 8),
                       decoration: BoxDecoration(
                         color: const Color(0xFFEAF5FF),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Text(
-                        product.displayPrice,
-                        style: const TextStyle(
-                          color: Color(0xFF083FA5),
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            product.displayPrice,
+                            style: const TextStyle(
+                              color: Color(0xFF083FA5),
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          const Text(
+                            'MRP',
+                            style: TextStyle(
+                              color: Color(0xFF5B7898),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],

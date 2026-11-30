@@ -494,10 +494,31 @@ class _AdminOrderDetailSheetState extends State<AdminOrderDetailSheet> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              if (item.discountPercentage != null &&
+              if (item.listPrice != null) ...[
+                Text(
+                  item.discountPercentage != null && item.discountPercentage! > 0
+                      ? 'List: ${item.displayListPrice} (-${item.discountPercentage!.toStringAsFixed(1)}%)'
+                      : 'List: ${item.displayListPrice}',
+                  style: const TextStyle(
+                    color: Color(0xFF00897B),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (item.mrp != null)
+                  Text(
+                    'MRP: ${item.displayMrp}',
+                    style: const TextStyle(
+                      color: Color(0xFF64748B),
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                const SizedBox(height: 1),
+              ] else if (item.discountPercentage != null &&
                   item.discountPercentage! > 0) ...[
                 Text(
-                  'MRP: ${item.displayOriginalPrice} (-${item.discountPercentage!.toStringAsFixed(1)}%)',
+                  'Orig: ${item.displayOriginalPrice} (-${item.discountPercentage!.toStringAsFixed(1)}%)',
                   style: const TextStyle(
                     color: Color(0xFF00897B),
                     fontSize: 10,

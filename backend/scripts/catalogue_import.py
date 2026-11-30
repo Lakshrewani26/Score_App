@@ -67,7 +67,9 @@ class ProductCandidate:
 
     def __post_init__(self) -> None:
         if self.mrp is None and self.list_price is not None:
-            self.mrp = self.list_price
+            from app.core.pricing import calculate_mrp
+            calc = calculate_mrp(self.list_price)
+            self.mrp = float(calc) if calc is not None else None
 
 
 def _clean_text(value: Any) -> str:
@@ -361,8 +363,8 @@ def _import_workbooks() -> None:
                     )
                     category = result.scalar_one()
 
-                mrp_val = candidate.mrp if candidate.mrp is not None else candidate.list_price
-                list_price_val = candidate.side_price
+                list_price_val = candidate.list_price
+                mrp_val = candidate.mrp
                 product_name = candidate.description[:200]
                 product_code = candidate.code[:50]
                 vehicle_type = candidate.vehicle_type or ""

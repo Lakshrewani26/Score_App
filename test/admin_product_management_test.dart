@@ -52,7 +52,8 @@ void main() {
               'category_name': 'Brake System',
               'category_is_active': true,
               'vehicle_type': '2-Wheeler',
-              'price': 850.50,
+              'price': 969.57,
+              'list_price': 850.50,
               'description': 'High performance ceramic brake pads',
               'image_url': null,
               'is_active': true,
@@ -233,8 +234,8 @@ void main() {
       await tester.enterText(find.byKey(const Key('product_form_code_input')), 'PRD-TEST');
       await tester.enterText(find.byKey(const Key('product_form_name_input')), 'Test Product');
 
-      // Negative price
-      await tester.enterText(find.byKey(const Key('product_form_price_input')), '-25.50');
+      // Negative list_price (MRP field is read-only/auto-calculated)
+      await tester.enterText(find.byKey(const Key('product_form_list_price_input')), '-25.50');
       await tester.ensureVisible(find.byKey(const Key('product_form_submit_button')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('product_form_submit_button')));
@@ -242,8 +243,8 @@ void main() {
       expect(find.text('Cannot be negative'), findsOneWidget);
       expect(postCallCount, 0);
 
-      // Non-numeric price
-      await tester.enterText(find.byKey(const Key('product_form_price_input')), 'invalid_price');
+      // Non-numeric list_price
+      await tester.enterText(find.byKey(const Key('product_form_list_price_input')), 'invalid_price');
       await tester.tap(find.byKey(const Key('product_form_submit_button')));
       await tester.pumpAndSettle();
       expect(find.text('Enter a valid number'), findsOneWidget);
@@ -305,7 +306,7 @@ void main() {
 
       await tester.enterText(find.byKey(const Key('product_form_code_input')), 'PRD-NEW-01');
       await tester.enterText(find.byKey(const Key('product_form_name_input')), 'Performance Clutch Plate');
-      await tester.enterText(find.byKey(const Key('product_form_price_input')), '450.00');
+      // Enter List Price; MRP is auto-calculated from it (read-only)
       await tester.enterText(find.byKey(const Key('product_form_list_price_input')), '380.00');
       await tester.enterText(find.byKey(const Key('product_form_description_input')), 'Heavy duty clutch');
 
@@ -317,11 +318,10 @@ void main() {
       // Form dialog should be closed
       expect(find.byType(AdminProductFormDialog), findsNothing);
 
-      // Verify payload
+      // Verify payload: MRP auto-calculated from list_price 380 * 1.14 = 433.20
       expect(receivedBody, isNotNull);
       expect(receivedBody!['product_code'], 'PRD-NEW-01');
       expect(receivedBody!['name'], 'Performance Clutch Plate');
-      expect(receivedBody!['price'], 450.0);
       expect(receivedBody!['list_price'], 380.0);
       expect(receivedBody!['description'], 'Heavy duty clutch');
 
@@ -491,7 +491,8 @@ void main() {
             'category_name': 'Brake System',
             'category_is_active': true,
             'vehicle_type': '2-Wheeler',
-            'price': 850.50,
+            'price': 969.57,
+            'list_price': 850.50,
             'description': 'High performance ceramic brake pads',
             'image_url': null,
             'is_active': true,
@@ -549,7 +550,10 @@ void main() {
       expect(nameField.controller?.text, 'Ceramic Brake Pad Set');
 
       final priceField = tester.widget<TextFormField>(find.byKey(const Key('product_form_price_input')));
-      expect(priceField.controller?.text, '850.5');
+      expect(priceField.controller?.text, '969.57');
+
+      final listPriceField = tester.widget<TextFormField>(find.byKey(const Key('product_form_list_price_input')));
+      expect(listPriceField.controller?.text, '850.5');
 
       final descField = tester.widget<TextFormField>(find.byKey(const Key('product_form_description_input')));
       expect(descField.controller?.text, 'High performance ceramic brake pads');
@@ -655,7 +659,8 @@ void main() {
             'category_name': 'Brake System',
             'category_is_active': true,
             'vehicle_type': '2-Wheeler',
-            'price': 850.50,
+            'price': 969.57,
+            'list_price': 850.50,
             'description': 'High performance ceramic brake pads',
             'image_url': null,
             'is_active': true,
@@ -690,18 +695,18 @@ void main() {
       await tester.tap(find.byKey(const Key('product_detail_edit_button')));
       await tester.pumpAndSettle();
 
-      // Clear the price input
-      await tester.enterText(find.byKey(const Key('product_form_price_input')), '');
+      // Clear the list_price input (MRP field is read-only/auto-calculated)
+      await tester.enterText(find.byKey(const Key('product_form_list_price_input')), '');
 
       await tester.ensureVisible(find.byKey(const Key('product_form_submit_button')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('product_form_submit_button')));
       await tester.pumpAndSettle();
 
-      // Verify the update payload has 'price': null explicitly (via clearPrice)
+      // Verify the update payload has 'list_price': null (clearing list price clears MRP too)
       expect(updatePayload, isNotNull);
-      expect(updatePayload!.containsKey('price'), isTrue);
-      expect(updatePayload!['price'], isNull);
+      expect(updatePayload!.containsKey('list_price'), isTrue);
+      expect(updatePayload!['list_price'], isNull);
 
       // Verify detail sheet updated to 'Price not set'
       expect(
@@ -819,7 +824,8 @@ void main() {
             'category_name': 'Brake System',
             'category_is_active': true,
             'vehicle_type': '2-Wheeler',
-            'price': 850.50,
+            'price': 969.57,
+            'list_price': 850.50,
             'description': 'High performance ceramic brake pads',
             'image_url': null,
             'is_active': true,
@@ -914,7 +920,8 @@ void main() {
             'category_name': 'Brake System',
             'category_is_active': true,
             'vehicle_type': '2-Wheeler',
-            'price': 850.50,
+            'price': 969.57,
+            'list_price': 850.50,
             'description': 'High performance ceramic brake pads',
             'image_url': null,
             'is_active': true,
@@ -991,7 +998,8 @@ void main() {
             'category_name': 'Brake System',
             'category_is_active': true,
             'vehicle_type': '2-Wheeler',
-            'price': 850.50,
+            'price': 969.57,
+            'list_price': 850.50,
             'description': 'High performance ceramic brake pads',
             'image_url': null,
             'is_active': true,
