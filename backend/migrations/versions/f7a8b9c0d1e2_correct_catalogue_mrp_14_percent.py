@@ -53,14 +53,12 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    # Revert products backfill: restore base price to price and clear list_price where appropriate
-    op.execute(
-        sa.text(
-            """
-            UPDATE products
-            SET price = list_price
-            WHERE list_price IS NOT NULL
-              AND price = ROUND(list_price * 1.14, 2);
-            """
-        )
+    # Irreversible data migration:
+    # This migration backfills products.list_price from products.price (Case A) and
+    # computes 14% MRP (price = ROUND(list_price * 1.14, 2)) without storing per-row
+    # pre-migration state. Attempting an automatic SQL rollback cannot distinguish
+    # migrated rows from newly created/updated products and would corrupt pricing.
+    raise NotImplementedError(
+        "Migration f7a8b9c0d1e2 (14% MRP & List Price backfill) is irreversible. "
+        "Restore from a database backup rather than running an automatic downgrade."
     )
