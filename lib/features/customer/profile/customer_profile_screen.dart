@@ -55,7 +55,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                             children: [
                               SizedBox(height: height * 0.055),
                               const Center(
-                                child: ScoreLogo.large(),
+                                child: ScoreLogo.custom(height: 58),
                               ),
                               const SizedBox(height: 16),
                               const Text(

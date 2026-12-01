@@ -205,8 +205,6 @@ class _CustomerTransferHistoryScreenState
   }
 
   Widget _buildHeaderRow(BuildContext context, double width, double height) {
-    // Constrain logo height so it scales down gracefully on small viewports.
-    final maxLogoHeight = (height * 0.15).clamp(32.0, 125.0);
     return Stack(
       alignment: Alignment.center,
       children: [
@@ -242,13 +240,10 @@ class _CustomerTransferHistoryScreenState
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 48),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 48),
           child: Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: maxLogoHeight),
-              child: const ScoreLogo.large(),
-            ),
+            child: ScoreLogo.custom(height: 58),
           ),
         ),
       ],

@@ -177,14 +177,14 @@ class _StaffDealersAssociatedScreenState
   Widget _buildHeaderRow(BuildContext context, double width) {
     return SizedBox(
       width: double.infinity,
-      height: 125,
+      height: 58,
       child: Stack(
         alignment: Alignment.center,
         children: [
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 48),
             child: Center(
-              child: ScoreLogo.large(),
+              child: ScoreLogo.custom(height: 58),
             ),
           ),
           Positioned(

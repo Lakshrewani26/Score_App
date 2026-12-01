@@ -459,7 +459,7 @@ class _StaffOrdersScreenState extends State<StaffOrdersScreen> {
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 48),
             child: Center(
-              child: ScoreLogo.large(),
+              child: ScoreLogo.custom(height: 58),
             ),
           ),
         ],

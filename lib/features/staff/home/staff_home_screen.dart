@@ -182,7 +182,7 @@ class _StaffHomeScreenState extends State<StaffHomeScreen> {
   /// Centered logo with notification bell completely removed.
   Widget _buildHeaderRow(BuildContext context, double width) {
     return const Center(
-      child: ScoreLogo.large(),
+      child: ScoreLogo.custom(height: 58),
     );
   }
 

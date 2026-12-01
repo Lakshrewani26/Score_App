@@ -156,7 +156,7 @@ class _PartnerHomeScreenState extends State<PartnerHomeScreen> {
 
   Widget _buildHeaderRow(BuildContext context, double width) {
     return const Center(
-      child: ScoreLogo.large(),
+      child: ScoreLogo.custom(height: 58),
     );
   }
 

@@ -143,7 +143,7 @@ class _CustomerCatalogueScreenState extends State<CustomerCatalogueScreen> {
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 48),
           child: Center(
-            child: ScoreLogo.large(),
+            child: ScoreLogo.custom(height: 58),
           ),
         ),
       ],
