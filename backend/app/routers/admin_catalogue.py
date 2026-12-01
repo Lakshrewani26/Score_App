@@ -285,8 +285,13 @@ def update_product(
                     detail=f"MRP must be List Price + 14% (expected {expected}, got {update_data['price']})",
                 )
             product.price = expected
+        elif update_data["price"] is not None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Cannot set MRP when List Price is NULL. Provide a List Price first.",
+            )
         else:
-            product.price = update_data["price"]
+            product.price = None
     if "description" in update_data:
         desc = update_data["description"]
         product.description = desc.strip() if desc else None

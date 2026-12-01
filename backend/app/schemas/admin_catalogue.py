@@ -117,6 +117,8 @@ class AdminProductUpdateRequest(BaseModel):
             if self.price is not None and not is_mrp_consistent(self.list_price, self.price):
                 raise ValueError(f"MRP must be List Price + 14% (expected {expected}, got {self.price})")
             self.price = expected
+        elif "list_price" in self.model_fields_set and self.price is not None:
+            raise ValueError("Cannot set MRP when List Price is NULL")
         return self
 
 

@@ -247,6 +247,100 @@ def test_admin_update_product_recalculates_mrp(client: TestClient, db_session: S
     assert Decimal(str(updated_data["price"])) == Decimal("1425.00")
 
 
+def test_admin_update_product_null_list_price_blocks_independent_mrp(
+    client: TestClient, db_session: Session
+) -> None:
+    admin = _create_user(db_session, name="Admin Null LP", mobile="9888800003", role="admin")
+    cat = ProductCategory(name="Gaskets", is_active=True)
+    db_session.add(cat)
+    db_session.flush()
+
+    prod = Product(
+        category_id=cat.id,
+        product_code="GSK-NULL-01",
+        name="Cylinder Head Gasket",
+        vehicle_type="2-Wheeler",
+        price=None,
+        list_price=None,
+        is_active=True,
+    )
+    db_session.add(prod)
+    db_session.commit()
+    db_session.refresh(prod)
+
+    headers = _auth_headers(admin)
+
+    # 1. Direct MRP update when list_price is NULL must be rejected (422)
+    direct_mrp_resp = client.post(
+        f"/api/v1/admin/catalogue/products/{prod.id}/update",
+        json={"price": 500.00},
+        headers=headers,
+    )
+    assert direct_mrp_resp.status_code == 422
+    assert "Cannot set MRP when List Price is NULL" in direct_mrp_resp.text
+
+    db_session.refresh(prod)
+    assert prod.list_price is None
+    assert prod.price is None
+
+    # 2. Explicitly setting list_price=None and non-null price in same payload must be rejected (422)
+    schema_loophole_resp = client.post(
+        f"/api/v1/admin/catalogue/products/{prod.id}/update",
+        json={"list_price": None, "price": 500.00},
+        headers=headers,
+    )
+    assert schema_loophole_resp.status_code == 422
+    assert "Cannot set MRP when List Price is NULL" in schema_loophole_resp.text
+
+    # 3. Updating non-price fields or explicitly passing price=None preserves both NULL
+    non_price_resp = client.post(
+        f"/api/v1/admin/catalogue/products/{prod.id}/update",
+        json={"name": "Updated Gasket", "price": None},
+        headers=headers,
+    )
+    assert non_price_resp.status_code == 200
+    assert non_price_resp.json()["name"] == "Updated Gasket"
+    assert non_price_resp.json()["list_price"] is None
+    assert non_price_resp.json()["price"] is None
+
+    # 4. Setting list_price recalculates MRP automatically (200 -> 228)
+    set_lp_resp = client.post(
+        f"/api/v1/admin/catalogue/products/{prod.id}/update",
+        json={"list_price": 200.00},
+        headers=headers,
+    )
+    assert set_lp_resp.status_code == 200
+    assert Decimal(str(set_lp_resp.json()["list_price"])) == Decimal("200.00")
+    assert Decimal(str(set_lp_resp.json()["price"])) == Decimal("228.00")
+
+    # 5. Direct MRP update when list_price exists: inconsistent rejected (422), consistent accepted (200)
+    bad_mrp_resp = client.post(
+        f"/api/v1/admin/catalogue/products/{prod.id}/update",
+        json={"price": 250.00},
+        headers=headers,
+    )
+    assert bad_mrp_resp.status_code == 422
+    assert "MRP must be List Price + 14%" in bad_mrp_resp.text
+
+    good_mrp_resp = client.post(
+        f"/api/v1/admin/catalogue/products/{prod.id}/update",
+        json={"price": 228.00},
+        headers=headers,
+    )
+    assert good_mrp_resp.status_code == 200
+    assert Decimal(str(good_mrp_resp.json()["price"])) == Decimal("228.00")
+
+    # 6. Clearing list_price to None clears both list_price and price to None
+    clear_resp = client.post(
+        f"/api/v1/admin/catalogue/products/{prod.id}/update",
+        json={"list_price": None},
+        headers=headers,
+    )
+    assert clear_resp.status_code == 200
+    assert clear_resp.json()["list_price"] is None
+    assert clear_resp.json()["price"] is None
+
+
 # ==============================================================================
 # 3. Role-Based Catalogue Visibility Tests
 # ==============================================================================
