@@ -50,6 +50,7 @@ class StaffTwoWheelerCatalogueScreen extends StatelessWidget {
       heroCaption: 'Genuine Parts for a Smoother Ride',
       accentColor: const Color(0xFFDCEBFE),
       heroIcon: Icons.two_wheeler_rounded,
+      enablePartnerQuantitySelection: true,
       initialCategoryId: initialCategoryId,
       initialCategoryName: initialCategoryName,
     );

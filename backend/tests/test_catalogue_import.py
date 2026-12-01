@@ -241,13 +241,13 @@ def test_import_sql_writes_package_quantity_and_preserves_repeatable_candidates(
     ]
     assert [row["price"] for row in connection.products] == [
         None,
-        Decimal("20.00"),
-        Decimal("25.00"),
+        Decimal("22.80"),
+        Decimal("28.50"),
     ]
     assert [row["list_price"] for row in connection.products] == [
         None,
-        None,
-        Decimal("22.50"),
+        Decimal("20.00"),
+        Decimal("25.00"),
     ]
     assert len(connection.audits) == 3
     assert len(

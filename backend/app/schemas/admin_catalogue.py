@@ -3,7 +3,9 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from app.core.pricing import calculate_mrp, is_mrp_consistent
 
 
 class AdminProductResponse(BaseModel):
@@ -68,6 +70,14 @@ class AdminProductCreateRequest(BaseModel):
                 raise ValueError("Price cannot have more than two decimal places")
         return v
 
+    @model_validator(mode="after")
+    def compute_and_validate_mrp_create(self) -> AdminProductCreateRequest:
+        expected = calculate_mrp(self.list_price)
+        if self.price is not None and not is_mrp_consistent(self.list_price, self.price):
+            raise ValueError(f"MRP must be List Price + 14% (expected {expected}, got {self.price})")
+        self.price = expected
+        return self
+
 
 class AdminProductUpdateRequest(BaseModel):
     product_code: str | None = Field(default=None, min_length=1, max_length=50)
@@ -99,6 +109,17 @@ class AdminProductUpdateRequest(BaseModel):
             if v.as_tuple().exponent < -2:
                 raise ValueError("Price cannot have more than two decimal places")
         return v
+
+    @model_validator(mode="after")
+    def compute_and_validate_mrp_update(self) -> AdminProductUpdateRequest:
+        if self.list_price is not None:
+            expected = calculate_mrp(self.list_price)
+            if self.price is not None and not is_mrp_consistent(self.list_price, self.price):
+                raise ValueError(f"MRP must be List Price + 14% (expected {expected}, got {self.price})")
+            self.price = expected
+        elif "list_price" in self.model_fields_set and self.price is not None:
+            raise ValueError("Cannot set MRP when List Price is NULL")
+        return self
 
 
 class ProductStatusUpdateRequest(BaseModel):

@@ -191,7 +191,7 @@ class _StaffOrdersScreenState extends State<StaffOrdersScreen> {
       if (entry.value > 0) {
         final product = _productCache[entry.key];
         if (product != null) {
-          if (product.price == null) {
+          if (product.calculationPrice == null) {
             ScaffoldMessenger.of(context).hideCurrentSnackBar();
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
@@ -591,15 +591,27 @@ class _StaffOrdersScreenState extends State<StaffOrdersScreen> {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    'MRP: ${product.displayPrice}',
-                    style: const TextStyle(
-                      color: _blueAccent,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      height: 1.15,
+                  if (product.listPrice != null) ...[
+                    Text(
+                      'List Price: ${product.displayListPrice} · MRP: ${product.displayPrice}',
+                      style: const TextStyle(
+                        color: _blueAccent,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        height: 1.15,
+                      ),
                     ),
-                  ),
+                  ] else ...[
+                    Text(
+                      'MRP: ${product.displayPrice}',
+                      style: const TextStyle(
+                        color: _blueAccent,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        height: 1.15,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

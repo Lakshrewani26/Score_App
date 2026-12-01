@@ -34,8 +34,8 @@ void main() {
     );
     expect(find.text('Welcome!'), findsOneWidget);
 
-    for (final role in ['Customer', 'Partner', 'Staff', 'Admin']) {
-      await tester.tap(find.text('$role Login').first);
+    for (final action in ['Login', 'Create Account']) {
+      await tester.tap(find.text(action).first);
       await tester.pumpAndSettle();
 
       final routePainters = tester

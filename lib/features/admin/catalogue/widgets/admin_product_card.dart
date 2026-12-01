@@ -193,8 +193,17 @@ class AdminProductCard extends StatelessWidget {
                               runSpacing: 2,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
+                                if (product.listPrice != null)
+                                  Text(
+                                    'List Price: ${product.displayListPrice}',
+                                    style: const TextStyle(
+                                      color: Color(0xFF00897B),
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
                                 Text(
-                                  priceLabel,
+                                  product.price != null ? 'MRP: ${product.displayPrice}' : priceLabel,
                                   style: TextStyle(
                                     color: product.price == null ? const Color(0xFF78909C) : _deepBlue,
                                     fontSize: 12,
@@ -202,15 +211,6 @@ class AdminProductCard extends StatelessWidget {
                                     fontStyle: product.price == null ? FontStyle.italic : FontStyle.normal,
                                   ),
                                 ),
-                                if (product.listPrice != null)
-                                  Text(
-                                    'List: ${product.displayListPrice}',
-                                    style: const TextStyle(
-                                      color: Color(0xFF00897B),
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
                               ],
                             ),
                           ),

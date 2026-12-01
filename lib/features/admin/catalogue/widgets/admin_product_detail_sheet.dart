@@ -502,6 +502,28 @@ class _AdminProductDetailSheetState extends State<AdminProductDetailSheet> {
                               runSpacing: 4,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
+                                if (_product.listPrice != null)
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Text(
+                                        'List Price: ',
+                                        style: TextStyle(
+                                          color: Color(0xFF00897B),
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      Text(
+                                        _product.displayListPrice,
+                                        style: const TextStyle(
+                                          color: Color(0xFF00897B),
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
@@ -530,28 +552,6 @@ class _AdminProductDetailSheetState extends State<AdminProductDetailSheet> {
                                     ),
                                   ],
                                 ),
-                                if (_product.listPrice != null)
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Text(
-                                        'List Price: ',
-                                        style: TextStyle(
-                                          color: Color(0xFF00897B),
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      Text(
-                                        _product.displayListPrice,
-                                        style: const TextStyle(
-                                          color: Color(0xFF00897B),
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
                               ],
                             ),
                             const SizedBox(height: 16),

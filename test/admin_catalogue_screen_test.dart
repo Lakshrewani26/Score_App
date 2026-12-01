@@ -56,7 +56,8 @@ void main() {
               'category_name': 'Brake System',
               'category_is_active': true,
               'vehicle_type': '2-Wheeler',
-              'price': 850.50,
+              'price': 969.57,
+              'list_price': 850.50,
               'description': 'High performance ceramic brake pads',
               'image_url': null,
               'is_active': true,
@@ -324,8 +325,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Product 1 has price 850.50
-      expect(find.text('₹ 850.50'), findsOneWidget);
+      // Product 1 has list_price 850.50, MRP 969.57 — card shows MRP label
+      expect(find.text('MRP: ₹ 969.57'), findsOneWidget);
+      // List Price also shown
+      expect(find.text('List Price: ₹ 850.50'), findsOneWidget);
 
       // Product 2 has price null -> neutral label
       expect(find.text('Price not set'), findsOneWidget);

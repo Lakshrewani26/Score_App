@@ -327,7 +327,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('₹ 320.00'), findsOneWidget);
+      expect(find.text('MRP (fallback): ₹ 320.00'), findsOneWidget);
     });
 
     testWidgets('9. Shared widget renders staff role with List Price and MRP',

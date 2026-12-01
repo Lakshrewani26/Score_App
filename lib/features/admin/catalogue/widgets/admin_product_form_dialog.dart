@@ -67,13 +67,14 @@ class _AdminProductFormDialogState extends State<AdminProductFormDialog> {
 
     _codeController = TextEditingController(text: p?.productCode ?? '');
     _nameController = TextEditingController(text: p?.name ?? '');
-    // Null price displays as empty field — never 0!
-    _priceController = TextEditingController(
-      text: p?.price != null ? p!.price.toString() : '',
-    );
-    _listPriceController = TextEditingController(
-      text: p?.listPrice != null ? p!.listPrice.toString() : '',
-    );
+    final initialListPrice = p?.listPrice != null ? p!.listPrice.toString() : '';
+    final initialMrp = p?.listPrice != null
+        ? calculateMrp(p!.listPrice!).toStringAsFixed(2)
+        : (p?.price != null ? p!.price.toString() : '');
+
+    _priceController = TextEditingController(text: initialMrp);
+    _listPriceController = TextEditingController(text: initialListPrice);
+    _listPriceController.addListener(_onListPriceChanged);
     _descriptionController = TextEditingController(text: p?.description ?? '');
     _imageUrlController = TextEditingController(text: p?.imageUrl ?? '');
 
@@ -94,6 +95,7 @@ class _AdminProductFormDialogState extends State<AdminProductFormDialog> {
 
   @override
   void dispose() {
+    _listPriceController.removeListener(_onListPriceChanged);
     _codeController.dispose();
     _nameController.dispose();
     _priceController.dispose();
@@ -101,6 +103,33 @@ class _AdminProductFormDialogState extends State<AdminProductFormDialog> {
     _descriptionController.dispose();
     _imageUrlController.dispose();
     super.dispose();
+  }
+
+  void _onListPriceChanged() {
+    final text = _listPriceController.text.trim();
+    if (text.isEmpty) {
+      if (_priceController.text.isNotEmpty) {
+        setState(() {
+          _priceController.text = '';
+        });
+      }
+      return;
+    }
+    final parsed = num.tryParse(text);
+    if (parsed != null && parsed >= 0) {
+      final calculated = calculateMrp(parsed).toStringAsFixed(2);
+      if (_priceController.text != calculated) {
+        setState(() {
+          _priceController.text = calculated;
+        });
+      }
+    } else {
+      if (_priceController.text.isNotEmpty) {
+        setState(() {
+          _priceController.text = '';
+        });
+      }
+    }
   }
 
   Future<void> _fetchCategories() async {
@@ -154,14 +183,16 @@ class _AdminProductFormDialogState extends State<AdminProductFormDialog> {
     final descVal = _descriptionController.text.trim();
     final imgVal = _imageUrlController.text.trim();
 
-    num? parsedPrice;
-    if (priceText.isNotEmpty) {
-      parsedPrice = num.tryParse(priceText);
-    }
-
     num? parsedListPrice;
     if (listPriceText.isNotEmpty) {
       parsedListPrice = num.tryParse(listPriceText);
+    }
+
+    num? parsedPrice;
+    if (parsedListPrice != null) {
+      parsedPrice = calculateMrp(parsedListPrice);
+    } else if (priceText.isNotEmpty) {
+      parsedPrice = num.tryParse(priceText);
     }
 
     try {
@@ -169,9 +200,12 @@ class _AdminProductFormDialogState extends State<AdminProductFormDialog> {
 
       if (widget.isEditing) {
         final existing = widget.product!;
-        final shouldClearPrice = existing.price != null && priceText.isEmpty;
+        final shouldClearPrice =
+            (existing.price != null || existing.listPrice != null) &&
+                (priceText.isEmpty || listPriceText.isEmpty);
         final shouldClearListPrice =
-            existing.listPrice != null && listPriceText.isEmpty;
+            (existing.listPrice != null || existing.price != null) &&
+                listPriceText.isEmpty;
         final shouldClearDesc =
             (existing.description != null && existing.description!.trim().isNotEmpty) &&
                 descVal.isEmpty;
@@ -486,42 +520,6 @@ class _AdminProductFormDialogState extends State<AdminProductFormDialog> {
                 ),
                 const SizedBox(height: 12),
 
-                // MRP (₹) (Optional)
-                _buildFieldLabel('MRP (₹) (Optional)'),
-                const SizedBox(height: 5),
-                TextFormField(
-                  key: const Key('product_form_price_input'),
-                  controller: _priceController,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  style: const TextStyle(
-                    color: _deepBlue,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  decoration: _inputDecoration(
-                    hintText: 'Leave blank if not set',
-                    prefixIcon: Icons.currency_rupee_rounded,
-                  ),
-                  validator: (value) {
-                    final trimmed = value?.trim() ?? '';
-                    if (trimmed.isEmpty) {
-                      return null; // Nullable price is valid!
-                    }
-                    final parsed = num.tryParse(trimmed);
-                    if (parsed == null) {
-                      return 'Enter a valid number';
-                    }
-                    if (parsed < 0) {
-                      return 'Cannot be negative';
-                    }
-                    if (trimmed.contains('.') && trimmed.split('.')[1].length > 2) {
-                      return 'Max 2 decimal places';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 12),
-
                 // List Price (₹)
                 _buildFieldLabel(widget.isEditing ? 'List Price (₹) (Optional)' : 'List Price (₹) *'),
                 const SizedBox(height: 5),
@@ -558,6 +556,29 @@ class _AdminProductFormDialogState extends State<AdminProductFormDialog> {
                     }
                     return null;
                   },
+                ),
+                const SizedBox(height: 12),
+
+                // MRP (₹) (Auto-calculated)
+                _buildFieldLabel('MRP (₹) (Auto-calculated: List Price + 14%)'),
+                const SizedBox(height: 5),
+                TextFormField(
+                  key: const Key('product_form_price_input'),
+                  controller: _priceController,
+                  readOnly: true,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  style: const TextStyle(
+                    color: _deepBlue,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  decoration: _inputDecoration(
+                    hintText: 'Auto-calculated: List Price + 14%',
+                    prefixIcon: Icons.currency_rupee_rounded,
+                  ).copyWith(
+                    fillColor: const Color(0xFFF1F5F9),
+                    filled: true,
+                  ),
                 ),
                 const SizedBox(height: 12),
 

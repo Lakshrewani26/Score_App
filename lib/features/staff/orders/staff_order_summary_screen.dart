@@ -618,6 +618,25 @@ class _StaffOrderSummaryScreenState extends State<StaffOrderSummaryScreen> {
                       color: Color(0xFF64748B),
                     ),
                   ),
+                const SizedBox(height: 2),
+                if (item.product.listPrice != null)
+                  Text(
+                    'List Price: ${item.product.displayListPrice} · MRP: ${item.product.displayPrice}',
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF64748B),
+                    ),
+                  )
+                else
+                  Text(
+                    'MRP: ${item.product.displayPrice}',
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF64748B),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -708,7 +727,7 @@ class _StaffOrderSummaryScreenState extends State<StaffOrderSummaryScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Text(
-                  'Grand Total (MRP)',
+                  'Grand Total',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,

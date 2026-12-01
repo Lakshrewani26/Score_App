@@ -396,7 +396,7 @@ void main() {
 
       // Product List shows 2W Disc Brake Pad with partner pricing (both List Price and MRP)
       expect(find.text('2W Disc Brake Pad'), findsOneWidget);
-      expect(find.text('₹ 380.00 List'), findsOneWidget); // List price
+      expect(find.text('List Price: ₹ 380.00'), findsOneWidget); // List price
       expect(find.textContaining('MRP: ₹ 450.00'), findsOneWidget); // MRP
 
       // Back navigation
@@ -426,7 +426,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('3W Steering Column'), findsOneWidget);
-      expect(find.text('₹ 1,500.00 List'), findsOneWidget); // List price
+      expect(find.text('List Price: ₹ 1,500.00'), findsOneWidget); // List price
       expect(find.textContaining('MRP: ₹ 1,800.00'), findsOneWidget); // MRP
     });
   });
@@ -453,7 +453,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('2W Disc Brake Pad'), findsOneWidget);
-      expect(find.text('₹ 380.00 List'), findsOneWidget);
+      expect(find.text('List Price: ₹ 380.00'), findsOneWidget);
       expect(find.textContaining('MRP: ₹ 450.00'), findsOneWidget);
     });
 
@@ -478,7 +478,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('3W Steering Column'), findsOneWidget);
-      expect(find.text('₹ 1,500.00 List'), findsOneWidget);
+      expect(find.text('List Price: ₹ 1,500.00'), findsOneWidget);
       expect(find.textContaining('MRP: ₹ 1,800.00'), findsOneWidget);
     });
   });

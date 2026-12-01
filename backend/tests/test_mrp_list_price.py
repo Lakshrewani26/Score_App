@@ -241,31 +241,31 @@ def test_admin_can_create_and_update_both_prices(client: TestClient, db_session:
 
     headers = _auth_headers(admin)
 
-    # 1. Create product with MRP and List Price
+    # 1. Create product with MRP and List Price (MRP = 1.14 * List Price)
     create_payload = {
         "product_code": "PRD-HEADLAMP",
         "name": "LED Headlamp",
         "category_id": cat.id,
         "vehicle_type": "2-Wheeler",
-        "price": 2500.00,
+        "price": 2394.00,
         "list_price": 2100.00,
     }
     create_resp = client.post("/api/v1/admin/catalogue/products", json=create_payload, headers=headers)
     assert create_resp.status_code == 201
     created_data = create_resp.json()
-    assert Decimal(str(created_data["price"])) == Decimal("2500.00")
+    assert Decimal(str(created_data["price"])) == Decimal("2394.00")
     assert Decimal(str(created_data["list_price"])) == Decimal("2100.00")
     product_id = created_data["id"]
 
     # 2. Update both prices
     update_payload = {
-        "price": 2700.00,
+        "price": 2565.00,
         "list_price": 2250.00,
     }
     update_resp = client.post(f"/api/v1/admin/catalogue/products/{product_id}/update", json=update_payload, headers=headers)
     assert update_resp.status_code == 200
     updated_data = update_resp.json()
-    assert Decimal(str(updated_data["price"])) == Decimal("2700.00")
+    assert Decimal(str(updated_data["price"])) == Decimal("2565.00")
     assert Decimal(str(updated_data["list_price"])) == Decimal("2250.00")
 
 
@@ -547,11 +547,11 @@ def test_price_updates_do_not_alter_historical_orders_or_pdf(client: TestClient,
     assert order_resp.status_code == 201
     order_id = order_resp.json()["id"]
 
-    # Admin changes product prices drastically
+    # Admin changes product prices drastically (MRP = 2500 * 1.14 = 2850.00)
     admin_headers = _auth_headers(admin)
     update_resp = client.post(
         f"/api/v1/admin/catalogue/products/{p.id}/update",
-        json={"price": 3000.00, "list_price": 2500.00},
+        json={"price": 2850.00, "list_price": 2500.00},
         headers=admin_headers,
     )
     assert update_resp.status_code == 200
@@ -731,19 +731,19 @@ def test_admin_create_product_requires_list_price_validation(client: TestClient,
     resp2 = client.post("/api/v1/admin/catalogue/products", json=null_lp_payload, headers=headers)
     assert resp2.status_code == 422
 
-    # 3. Sending valid list_price succeeds (HTTP 201)
+    # 3. Sending valid list_price succeeds (HTTP 201) with consistent MRP (380 * 1.14 = 433.20)
     valid_payload = {
         "product_code": "ELEC-003",
         "name": "Headlight Relay",
         "category_id": cat.id,
         "vehicle_type": "2-Wheeler",
-        "price": 450.00,
+        "price": 433.20,
         "list_price": 380.00,
     }
     resp3 = client.post("/api/v1/admin/catalogue/products", json=valid_payload, headers=headers)
     assert resp3.status_code == 201
     created = resp3.json()
-    assert Decimal(str(created["price"])) == Decimal("450.00")
+    assert Decimal(str(created["price"])) == Decimal("433.20")
     assert Decimal(str(created["list_price"])) == Decimal("380.00")
     prod_id = created["id"]
 

@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.pricing import calculate_mrp, is_mrp_consistent
 from app.core.security import require_admin
 from app.db.session import get_db
 from app.models import (
@@ -200,12 +201,14 @@ def create_product(
             detail=f"Category with ID {payload.category_id} not found",
         )
 
+    calculated_mrp = calculate_mrp(payload.list_price) if payload.list_price is not None else None
+
     product = Product(
         product_code=payload.product_code,
         name=payload.name,
         category_id=payload.category_id,
         vehicle_type=payload.vehicle_type,
-        price=payload.price,
+        price=calculated_mrp,
         list_price=payload.list_price,
         description=payload.description.strip() if payload.description else None,
         image_url=payload.image_url.strip() if payload.image_url else None,
@@ -269,10 +272,26 @@ def update_product(
         product.category_id = update_data["category_id"]
     if "vehicle_type" in update_data:
         product.vehicle_type = update_data["vehicle_type"]
-    if "price" in update_data:
-        product.price = update_data["price"]
     if "list_price" in update_data:
-        product.list_price = update_data["list_price"]
+        lp = update_data["list_price"]
+        product.list_price = lp
+        product.price = calculate_mrp(lp) if lp is not None else None
+    elif "price" in update_data:
+        if product.list_price is not None:
+            expected = calculate_mrp(product.list_price)
+            if update_data["price"] is not None and not is_mrp_consistent(product.list_price, update_data["price"]):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail=f"MRP must be List Price + 14% (expected {expected}, got {update_data['price']})",
+                )
+            product.price = expected
+        elif update_data["price"] is not None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Cannot set MRP when List Price is NULL. Provide a List Price first.",
+            )
+        else:
+            product.price = None
     if "description" in update_data:
         desc = update_data["description"]
         product.description = desc.strip() if desc else None

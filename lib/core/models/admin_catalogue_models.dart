@@ -1,3 +1,9 @@
+/// Authoritative pricing helper: MRP = List Price * 1.14 (14% margin over List Price).
+num calculateMrp(num listPrice) {
+  final cents = (listPrice * 114).round();
+  return cents / 100;
+}
+
 class AdminProduct {
   final int id;
   final String productCode;
