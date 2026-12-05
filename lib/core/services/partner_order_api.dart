@@ -252,42 +252,6 @@ class PartnerOrderApi {
     }
   }
 
-  Future<WhatsAppDeliveryResult> sendOrderWhatsApp(int orderId) async {
-    final url = Uri.parse('$_baseUrl/api/v1/orders/$orderId/send-whatsapp');
-    try {
-      final headers = await _headers();
-      final response =
-          await _client.post(url, headers: headers).timeout(_timeout);
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        return WhatsAppDeliveryResult.fromJson(data);
-      }
-
-      final errorBody = _parseError(response.body, statusCode: response.statusCode);
-      return WhatsAppDeliveryResult(
-        success: false,
-        status: 'failed',
-        message: errorBody,
-        provider: 'cloud_api',
-      );
-    } on TimeoutException {
-      return const WhatsAppDeliveryResult(
-        success: false,
-        status: 'timeout',
-        message: 'WhatsApp delivery request timed out.',
-        provider: 'cloud_api',
-      );
-    } catch (e) {
-      return WhatsAppDeliveryResult(
-        success: false,
-        status: 'error',
-        message: 'Failed to dispatch WhatsApp message: $e',
-        provider: 'cloud_api',
-      );
-    }
-  }
-
   Future<PartnerOrderResponse> cancelOrder(int orderId, {String? reason}) async {
     final url = Uri.parse('$_baseUrl/api/v1/orders/$orderId/cancel');
     try {

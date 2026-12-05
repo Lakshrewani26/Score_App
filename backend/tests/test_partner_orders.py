@@ -2,9 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Generator
 from decimal import Decimal
-from unittest.mock import MagicMock, patch
 
-import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -331,70 +329,6 @@ def test_order_detail_and_pdf_download_authorization(client: TestClient, db_sess
         headers={"Authorization": f"Bearer {token2}"},
     )
     assert p2_pdf_resp.status_code == 403
-
-
-def test_whatsapp_delivery_reports_missing_credentials_gracefully(
-    client: TestClient, db_session: Session
-) -> None:
-    _, token = _create_partner(db_session, mobile="9800000009")
-    p1, _, _ = _create_products(db_session)
-
-    resp = client.post(
-        "/api/v1/orders",
-        headers={"Authorization": f"Bearer {token}"},
-        json={"items": [{"product_id": p1.id, "quantity": 1}]},
-    )
-    order_id = resp.json()["id"]
-
-    # Trigger WhatsApp delivery with unconfigured credentials
-    with patch("app.services.whatsapp_service.whatsapp_service.is_configured", return_value=False):
-        wa_resp = client.post(
-            f"/api/v1/orders/{order_id}/send-whatsapp",
-            headers={"Authorization": f"Bearer {token}"},
-        )
-        assert wa_resp.status_code == 200
-        wa_data = wa_resp.json()
-        assert wa_data["success"] is False
-        assert wa_data["status"] == "missing_credentials"
-        assert "WHATSAPP_API_TOKEN" in wa_data["message"]
-
-
-def test_whatsapp_delivery_mocked_success(client: TestClient, db_session: Session) -> None:
-    _, token = _create_partner(db_session, mobile="9800000010")
-    p1, _, _ = _create_products(db_session)
-
-    resp = client.post(
-        "/api/v1/orders",
-        headers={"Authorization": f"Bearer {token}"},
-        json={"items": [{"product_id": p1.id, "quantity": 1}]},
-    )
-    order_id = resp.json()["id"]
-
-    # Mock successful Meta Graph API upload & send calls
-    mock_upload_resp = MagicMock()
-    mock_upload_resp.status_code = 200
-    mock_upload_resp.json.return_value = {"id": "meta_media_12345"}
-
-    mock_send_resp = MagicMock()
-    mock_send_resp.status_code = 200
-    mock_send_resp.json.return_value = {"messages": [{"id": "wamid.HBgLM...="}]}
-
-    mock_client = MagicMock()
-    mock_client.post.side_effect = [mock_upload_resp, mock_send_resp]
-
-    with patch.object(httpx, "Client", return_value=mock_client):
-        with patch("app.services.whatsapp_service.whatsapp_service.is_configured", return_value=True):
-            with patch("app.services.whatsapp_service.whatsapp_service.api_token", "fake_token"):
-                with patch("app.services.whatsapp_service.whatsapp_service.phone_number_id", "123456789"):
-                    wa_resp = client.post(
-                        f"/api/v1/orders/{order_id}/send-whatsapp",
-                        headers={"Authorization": f"Bearer {token}"},
-                    )
-                    assert wa_resp.status_code == 200
-                    wa_data = wa_resp.json()
-                    assert wa_data["success"] is True
-                    assert wa_data["status"] == "delivered"
-                    assert wa_data["message_id"] == "wamid.HBgLM...="
 
 
 def test_partner_login_and_me(client: TestClient, db_session: Session) -> None:

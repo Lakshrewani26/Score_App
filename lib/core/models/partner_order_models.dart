@@ -306,35 +306,6 @@ class PartnerOrderResponse {
   }
 }
 
-class WhatsAppDeliveryResult {
-  const WhatsAppDeliveryResult({
-    required this.success,
-    required this.status,
-    required this.message,
-    this.recipient,
-    required this.provider,
-    this.messageId,
-  });
-
-  final bool success;
-  final String status;
-  final String message;
-  final String? recipient;
-  final String provider;
-  final String? messageId;
-
-  factory WhatsAppDeliveryResult.fromJson(Map<String, dynamic> json) {
-    return WhatsAppDeliveryResult(
-      success: json['success'] as bool? ?? false,
-      status: (json['status'] ?? 'unknown').toString(),
-      message: (json['message'] ?? '').toString(),
-      recipient: json['recipient'] as String?,
-      provider: (json['provider'] ?? 'cloud_api').toString(),
-      messageId: json['message_id'] as String?,
-    );
-  }
-}
-
 class PartnerOrderPreviewResponse {
   const PartnerOrderPreviewResponse({
     required this.itemCount,

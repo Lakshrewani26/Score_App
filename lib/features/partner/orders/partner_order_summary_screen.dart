@@ -352,9 +352,8 @@ class _PartnerOrderSummaryScreenState extends State<PartnerOrderSummaryScreen> {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
 
-      // Trigger WhatsApp delivery and show order confirmation dialog
-      final waFuture = _api.sendOrderWhatsApp(orderResponse.id);
-      _showOrderConfirmationDialog(orderResponse, waFuture);
+      // Show order confirmation dialog
+      _showOrderConfirmationDialog(orderResponse);
     } on PartnerOrderApiException catch (e) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
@@ -396,17 +395,13 @@ class _PartnerOrderSummaryScreenState extends State<PartnerOrderSummaryScreen> {
     );
   }
 
-  void _showOrderConfirmationDialog(
-    PartnerOrderResponse order,
-    Future<WhatsAppDeliveryResult> initialWhatsAppFuture,
-  ) {
+  void _showOrderConfirmationDialog(PartnerOrderResponse order) {
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (dialogCtx) {
         return _OrderSuccessDialog(
           order: order,
-          initialWhatsAppFuture: initialWhatsAppFuture,
           api: _api,
           onReturnToCatalogue: () {
             Navigator.of(dialogCtx).pop(); // pop dialog
@@ -2009,13 +2004,11 @@ class _PartnerOrderSummaryScreenState extends State<PartnerOrderSummaryScreen> {
 class _OrderSuccessDialog extends StatefulWidget {
   const _OrderSuccessDialog({
     required this.order,
-    required this.initialWhatsAppFuture,
     required this.api,
     required this.onReturnToCatalogue,
   });
 
   final PartnerOrderResponse order;
-  final Future<WhatsAppDeliveryResult> initialWhatsAppFuture;
   final PartnerOrderApi api;
   final VoidCallback onReturnToCatalogue;
 
@@ -2028,44 +2021,7 @@ class _OrderSuccessDialogState extends State<_OrderSuccessDialog> {
   static const _buttonBlue = Color(0xFF0755C7);
   static const _cardBorderBlue = Color(0xFFCBEBFF);
 
-  bool _waLoading = true;
-  WhatsAppDeliveryResult? _waResult;
   bool _pdfDownloading = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _handleWhatsAppFuture(widget.initialWhatsAppFuture);
-  }
-
-  void _handleWhatsAppFuture(Future<WhatsAppDeliveryResult> future) {
-    setState(() => _waLoading = true);
-    future.then((result) {
-      if (mounted) {
-        setState(() {
-          _waLoading = false;
-          _waResult = result;
-        });
-      }
-    }).catchError((error) {
-      if (mounted) {
-        setState(() {
-          _waLoading = false;
-          _waResult = WhatsAppDeliveryResult(
-            success: false,
-            status: 'error',
-            message: 'Failed to dispatch WhatsApp: $error',
-            provider: 'cloud_api',
-          );
-        });
-      }
-    });
-  }
-
-  void _retryWhatsApp() {
-    final future = widget.api.sendOrderWhatsApp(widget.order.id);
-    _handleWhatsAppFuture(future);
-  }
 
   Future<void> _downloadPdf() async {
     setState(() => _pdfDownloading = true);
@@ -2257,104 +2213,6 @@ class _OrderSuccessDialogState extends State<_OrderSuccessDialog> {
                           )
                         : const Text('Download'),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // WhatsApp Delivery Section
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.chat_rounded,
-                          color: Color(0xFF22C55E), size: 20),
-                      const SizedBox(width: 8),
-                      const Expanded(
-                        child: Text(
-                          'WhatsApp Delivery',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: _royalBlue,
-                          ),
-                        ),
-                      ),
-                      if (_waLoading)
-                        const SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  if (_waLoading)
-                    const Text(
-                      'Dispatching PDF document via WhatsApp...',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                    )
-                  else if (_waResult != null && _waResult!.success) ...[
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(Icons.check_circle_rounded,
-                            color: Color(0xFF16A34A), size: 16),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            _waResult!.message,
-                            key: const Key('whatsapp-success-message'),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF15803D),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ] else ...[
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(Icons.info_outline_rounded,
-                            color: Color(0xFFEAB308), size: 16),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            _waResult?.message ?? 'Delivery status pending',
-                            key: const Key('whatsapp-failure-message'),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFFB45309),
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton.icon(
-                        key: const Key('retry-whatsapp-button'),
-                        onPressed: _retryWhatsApp,
-                        icon: const Icon(Icons.refresh_rounded, size: 16),
-                        label: const Text('Retry WhatsApp',
-                            style: TextStyle(fontSize: 12)),
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),
