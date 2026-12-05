@@ -32,11 +32,10 @@ from app.schemas.orders import (
     OrderResponse,
     OrderStatusHistoryResponse,
     PartnerDashboardStatsResponse,
-    WhatsAppDeliveryResult,
 )
+from app.services.notification_service import create_order_notifications
 from app.services.pdf_service import generate_order_pdf
 from app.services.points_service import get_user_points_balance
-from app.services.whatsapp_service import whatsapp_service
 
 logger = logging.getLogger(__name__)
 
@@ -372,11 +371,14 @@ def create_partner_order(
             detail="Partner profile not found.",
         )
 
-    # Look up Partner's active Staff assignment
+    # Look up Partner's active Staff assignment (most recent if multiple)
     active_assignment = db.scalar(
         select(StaffPartnerAssignment).where(
             StaffPartnerAssignment.partner_id == current_partner.id,
             StaffPartnerAssignment.is_active.is_(True),
+        ).order_by(
+            StaffPartnerAssignment.assigned_at.desc(),
+            StaffPartnerAssignment.id.desc(),
         )
     )
     if active_assignment is not None:
@@ -510,6 +512,9 @@ def create_partner_order(
         .where(Order.id == new_order.id)
     ).first()
 
+    # Trigger notifications for assigned staff & admins
+    create_order_notifications(db, saved_order)
+
     return _build_order_response(saved_order)
 
 
@@ -635,51 +640,6 @@ def download_order_pdf(
         },
     )
 
-
-@router.post("/{order_id}/send-whatsapp", response_model=WhatsAppDeliveryResult)
-def send_order_whatsapp(
-    order_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(require_partner_or_staff_or_admin),
-) -> WhatsAppDeliveryResult:
-    """
-    Dispatches the generated order PDF via WhatsApp Cloud API.
-    Does NOT recreate or mutate the persisted order.
-    Can be safely retried.
-    """
-    order = db.scalars(
-        select(Order)
-        .options(
-            selectinload(Order.partner).selectinload(User.partner_profile),
-            selectinload(Order.items).selectinload(OrderItem.product),
-        )
-        .where(Order.id == order_id)
-    ).first()
-
-    if order is None:
-        raise HTTPException(status_code=404, detail="Order not found")
-
-    if current_user.role == "partner" and order.partner_id != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access denied: You are not authorized to dispatch this order.",
-        )
-
-    try:
-        pdf_bytes = generate_order_pdf(order)
-    except Exception as exc:
-        logger.exception("Failed to generate PDF for WhatsApp delivery: %s", str(exc))
-        return WhatsAppDeliveryResult(
-            success=False,
-            status="pdf_generation_failed",
-            message=f"Failed to generate order PDF: {str(exc)}",
-            recipient=order.partner.mobile if order.partner else None,
-            provider=whatsapp_service.provider,
-            message_id=None,
-        )
-
-    result = whatsapp_service.send_order_pdf(order, pdf_bytes)
-    return result
 
 @router.get("/dashboard/stats", response_model=PartnerDashboardStatsResponse)
 def get_partner_dashboard_stats(

@@ -61,7 +61,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Please select at least one product with quantity greater than zero.'),
+        find.text(
+            'Please select at least one product with quantity greater than zero.'),
         findsOneWidget,
       );
       expect(find.text('Order Summary'), findsNothing);
@@ -96,7 +97,7 @@ void main() {
       expect(find.text('Selected units: 2'), findsOneWidget);
     });
 
-    testWidgets('Place Order submits authenticated order, generates PDF, and sends WhatsApp',
+    testWidgets('Place Order submits authenticated order and downloads PDF',
         (tester) async {
       tester.view.physicalSize = const Size(1080, 2280);
       tester.view.devicePixelRatio = 3;
@@ -117,7 +118,6 @@ void main() {
       ];
 
       int createOrderCallCount = 0;
-      int sendWhatsAppCallCount = 0;
       int downloadPdfCallCount = 0;
 
       final mockClient = MockClient((http.Request request) async {
@@ -125,7 +125,8 @@ void main() {
           createOrderCallCount++;
           final body = jsonDecode(request.body);
           expect(body['items'], isNotEmpty);
-          expect(request.headers['authorization'], contains('fake-jwt-token-partner'));
+          expect(request.headers['authorization'],
+              contains('fake-jwt-token-partner'));
           return http.Response(
             jsonEncode({
               'id': 501,
@@ -133,7 +134,8 @@ void main() {
               'partner_id': 42,
               'partner_name': 'Rahul Partner',
               'business_name': 'Rahul Auto Spares',
-              'business_address': 'Shop 12, Sunrise Complex, CG Road, Ahmedabad',
+              'business_address':
+                  'Shop 12, Sunrise Complex, CG Road, Ahmedabad',
               'partner_mobile': '+919876543220',
               'status': 'pending_approval',
               'notes': 'Test notes',
@@ -159,31 +161,16 @@ void main() {
           );
         }
 
-        if (request.url.path == '/api/v1/orders/501/send-whatsapp' &&
-            request.method == 'POST') {
-          sendWhatsAppCallCount++;
-          return http.Response(
-            jsonEncode({
-              'success': true,
-              'status': 'delivered',
-              'message': 'PDF sent via WhatsApp Cloud API to +919876543220',
-              'recipient': '+919876543220',
-              'provider': 'cloud_api',
-              'message_id': 'wamid.HBgLM...=',
-            }),
-            200,
-            headers: {'content-type': 'application/json'},
-          );
-        }
-
-        if (request.url.path == '/api/v1/orders/501/pdf' && request.method == 'GET') {
+        if (request.url.path == '/api/v1/orders/501/pdf' &&
+            request.method == 'GET') {
           downloadPdfCallCount++;
           return http.Response.bytes(
             Uint8List.fromList([0x25, 0x50, 0x44, 0x46]), // %PDF
             200,
             headers: {
               'content-type': 'application/pdf',
-              'content-disposition': 'inline; filename="Score_Order_ORD-20261026-0001-TEST.pdf"',
+              'content-disposition':
+                  'inline; filename="Score_Order_ORD-20261026-0001-TEST.pdf"',
             },
           );
         }
@@ -191,7 +178,8 @@ void main() {
         return http.Response('{"detail":"Not found"}', 404);
       });
 
-      final testApi = PartnerOrderApi(client: mockClient, baseUrl: 'http://test.local');
+      final testApi =
+          PartnerOrderApi(client: mockClient, baseUrl: 'http://test.local');
       bool cartCleared = false;
 
       await tester.pumpWidget(
@@ -211,7 +199,8 @@ void main() {
       expect(find.text('Radial Tubeless Tyre'), findsOneWidget);
       expect(find.text('TYRE-2W-101 · ₹ 2,500.00'), findsOneWidget);
       expect(find.byKey(const Key('order-item-qty-0')), findsOneWidget);
-      expect(find.text('₹ 5,000.00'), findsNWidgets(2)); // line total & grand total
+      expect(find.text('₹ 5,000.00'),
+          findsNWidgets(2)); // line total & grand total
 
       // Tap Place Order
       final placeOrderButton = find.byKey(const Key('place-order-button'));
@@ -228,13 +217,6 @@ void main() {
       expect(find.text('Order #: ORD-20261026-0001-TEST'), findsOneWidget);
       expect(find.text('Status: Pending Approval'), findsOneWidget);
       expect(find.text('Total: ₹ 5,000.00'), findsOneWidget);
-
-      // Verify WhatsApp delivery succeeded
-      expect(sendWhatsAppCallCount, 1);
-      expect(
-        find.text('PDF sent via WhatsApp Cloud API to +919876543220'),
-        findsOneWidget,
-      );
 
       // Test Download PDF button
       const fileDialogChannel = MethodChannel('flutter_file_dialog');
@@ -257,132 +239,6 @@ void main() {
       await tester.ensureVisible(returnButton);
       await tester.tap(returnButton);
       await tester.pumpAndSettle();
-    });
-
-    testWidgets(
-        'WhatsApp unconfigured state allows retrying delivery without creating duplicate order',
-        (tester) async {
-      tester.view.physicalSize = const Size(1080, 2280);
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
-      final product = CatalogueProduct(
-        id: 102,
-        categoryId: 1,
-        productCode: 'BRAKE-002',
-        name: 'Brake Shoe Set',
-        vehicleType: '2-Wheeler',
-        price: 450.0,
-      );
-
-      final cartItems = [
-        CartItem(product: product, quantity: 1),
-      ];
-
-      int createOrderCallCount = 0;
-      int sendWhatsAppCallCount = 0;
-
-      final mockClient = MockClient((http.Request request) async {
-        if (request.url.path == '/api/v1/orders' && request.method == 'POST') {
-          createOrderCallCount++;
-          return http.Response(
-            jsonEncode({
-              'id': 601,
-              'order_number': 'ORD-20261026-0002-RETRY',
-              'partner_id': 42,
-              'partner_name': 'Rahul Partner',
-              'partner_mobile': '+919876543220',
-              'status': 'pending_approval',
-              'created_at': DateTime.now().toIso8601String(),
-              'item_count': 1,
-              'total_quantity': 1,
-              'order_total': 450.0,
-              'items': [],
-            }),
-            201,
-            headers: {'content-type': 'application/json'},
-          );
-        }
-
-        if (request.url.path == '/api/v1/orders/601/send-whatsapp' &&
-            request.method == 'POST') {
-          sendWhatsAppCallCount++;
-          if (sendWhatsAppCallCount == 1) {
-            // First attempt: missing credentials
-            return http.Response(
-              jsonEncode({
-                'success': false,
-                'status': 'missing_credentials',
-                'message': 'WhatsApp provider is not configured. Set WHATSAPP_API_TOKEN in environment.',
-                'recipient': '+919876543220',
-                'provider': 'cloud_api',
-              }),
-              200,
-              headers: {'content-type': 'application/json'},
-            );
-          } else {
-            // Retry attempt: succeeds
-            return http.Response(
-              jsonEncode({
-                'success': true,
-                'status': 'delivered',
-                'message': 'PDF sent via WhatsApp Cloud API on retry',
-                'recipient': '+919876543220',
-                'provider': 'cloud_api',
-                'message_id': 'wamid.RETRY123',
-              }),
-              200,
-              headers: {'content-type': 'application/json'},
-            );
-          }
-        }
-
-        return http.Response('{"detail":"Not found"}', 404);
-      });
-
-      final testApi = PartnerOrderApi(client: mockClient, baseUrl: 'http://test.local');
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: PartnerOrderSummaryScreen(
-            cartItems: cartItems,
-            api: testApi,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // Submit order
-      final placeOrderButton = find.byKey(const Key('place-order-button'));
-      await tester.ensureVisible(placeOrderButton);
-      await tester.tap(placeOrderButton);
-      await tester.pumpAndSettle();
-
-      // 1 order created
-      expect(createOrderCallCount, 1);
-      expect(sendWhatsAppCallCount, 1);
-
-      // Unconfigured message displayed
-      expect(
-        find.text('WhatsApp provider is not configured. Set WHATSAPP_API_TOKEN in environment.'),
-        findsOneWidget,
-      );
-
-      // Retry WhatsApp
-      final retryButton = find.byKey(const Key('retry-whatsapp-button'));
-      expect(retryButton, findsOneWidget);
-      await tester.ensureVisible(retryButton);
-      await tester.tap(retryButton);
-      await tester.pumpAndSettle();
-
-      // WhatsApp was re-attempted, but NO second order was created!
-      expect(sendWhatsAppCallCount, 2);
-      expect(createOrderCallCount, 1); // Still exactly 1!
-      expect(
-        find.text('PDF sent via WhatsApp Cloud API on retry'),
-        findsOneWidget,
-      );
     });
   });
 }
