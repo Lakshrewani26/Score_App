@@ -94,9 +94,7 @@ class PartnerOrderItemResponse {
       originalPrice: json['original_price'] != null
           ? num.tryParse(json['original_price'].toString())
           : null,
-      mrp: json['mrp'] != null
-          ? num.tryParse(json['mrp'].toString())
-          : null,
+      mrp: json['mrp'] != null ? num.tryParse(json['mrp'].toString()) : null,
       listPrice: json['list_price'] != null
           ? num.tryParse(json['list_price'].toString())
           : null,
@@ -303,35 +301,6 @@ class PartnerOrderResponse {
       (Match match) => '${match[1]},',
     );
     return '₹ $thousands.$decimalPart';
-  }
-}
-
-class WhatsAppDeliveryResult {
-  const WhatsAppDeliveryResult({
-    required this.success,
-    required this.status,
-    required this.message,
-    this.recipient,
-    required this.provider,
-    this.messageId,
-  });
-
-  final bool success;
-  final String status;
-  final String message;
-  final String? recipient;
-  final String provider;
-  final String? messageId;
-
-  factory WhatsAppDeliveryResult.fromJson(Map<String, dynamic> json) {
-    return WhatsAppDeliveryResult(
-      success: json['success'] as bool? ?? false,
-      status: (json['status'] ?? 'unknown').toString(),
-      message: (json['message'] ?? '').toString(),
-      recipient: json['recipient'] as String?,
-      provider: (json['provider'] ?? 'cloud_api').toString(),
-      messageId: json['message_id'] as String?,
-    );
   }
 }
 

@@ -18,13 +18,6 @@ class Settings(BaseSettings):
     # Production CORS allowed origins
     cors_allowed_origins: list[str] = []
 
-    # WhatsApp Integration configuration
-    whatsapp_provider: str = "cloud_api"
-    whatsapp_api_token: str | None = None
-    whatsapp_phone_number_id: str | None = None
-    whatsapp_business_account_id: str | None = None
-    whatsapp_admin_recipient: str | None = None
-
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
