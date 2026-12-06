@@ -26,14 +26,14 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_production_security(self) -> Self:
-        if self.environment.lower() == "production":
+        if self.environment.lower() in {"production", "staging"}:
             if not self.jwt_secret_key or not self.jwt_secret_key.strip():
                 raise ValueError(
-                    "JWT_SECRET_KEY is required in production environment."
+                    "JWT_SECRET_KEY is required in production or staging environment."
                 )
             if len(self.jwt_secret_key.strip()) < 32:
                 raise ValueError(
-                    "JWT_SECRET_KEY must be at least 32 characters long in production."
+                    "JWT_SECRET_KEY must be at least 32 characters long in production or staging environment."
                 )
         return self
 

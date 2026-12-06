@@ -82,6 +82,32 @@ def test_production_settings_validation() -> None:
 # ---------------------------------------------------------------------------
 
 
+def test_staging_settings_validation() -> None:
+    # Staging must require a JWT secret
+    with pytest.raises(ValueError, match="JWT_SECRET_KEY is required"):
+        Settings(environment="staging", jwt_secret_key=None)
+
+    # Staging must reject a short JWT secret
+    with pytest.raises(ValueError, match="at least 32 characters long"):
+        Settings(environment="staging", jwt_secret_key="too-short-secret")
+
+    # Staging accepts a strong JWT secret
+    valid_settings = Settings(
+        environment="staging",
+        jwt_secret_key="a" * 32,
+    )
+    assert valid_settings.jwt_secret_key == "a" * 32
+
+
+def test_development_settings_do_not_require_jwt_secret() -> None:
+    settings = Settings(
+        environment="development",
+        jwt_secret_key=None,
+    )
+    assert settings.environment == "development"
+
+
+
 def test_extra_claims_custom_claim_included_in_token() -> None:
     """A legitimate custom claim should survive encode/decode unchanged."""
     token = create_access_token(
