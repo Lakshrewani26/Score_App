@@ -10,6 +10,7 @@ import 'package:score_app/core/services/auth_api.dart';
 import 'package:score_app/core/services/customer_session_manager.dart';
 import 'package:score_app/core/services/partner_session_manager.dart';
 import 'package:score_app/core/services/staff_session_manager.dart';
+import 'package:score_app/core/widgets/privacy_policy_checkbox.dart';
 import 'package:score_app/features/admin/home/admin_home_screen.dart';
 import 'package:score_app/features/auth/login/unified_login_screen.dart';
 import 'package:score_app/features/customer/create_account/create_account_screen.dart';
@@ -31,6 +32,7 @@ void main() {
     PartnerSessionManager? partnerSession,
     StaffSessionManager? staffSession,
     AdminSessionManager? adminSession,
+    PrivacyPolicyUrlLauncher? privacyPolicyLauncher,
   }) {
     return MaterialApp(
       home: UnifiedLoginScreen(
@@ -39,6 +41,7 @@ void main() {
         partnerSessionManager: partnerSession,
         staffSessionManager: staffSession,
         adminSessionManager: adminSession,
+        privacyPolicyLauncher: privacyPolicyLauncher,
       ),
     );
   }
@@ -172,6 +175,8 @@ void main() {
       find.byKey(const Key('unified_password_field')),
       'Password123!',
     );
+    await tester.tap(find.byKey(const Key('unified_privacy_policy_checkbox')));
+    await tester.pump();
 
     // Tap once to start loading
     await tester.tap(find.byKey(const Key('unified_login_button')));
@@ -245,6 +250,8 @@ void main() {
       find.byKey(const Key('unified_password_field')),
       'WrongPass',
     );
+    await tester.tap(find.byKey(const Key('unified_privacy_policy_checkbox')));
+    await tester.pump();
 
     await tester.tap(find.byKey(const Key('unified_login_button')));
     await tester.pumpAndSettle();
@@ -317,6 +324,8 @@ void main() {
       find.byKey(const Key('unified_password_field')),
       'ValidPass1',
     );
+    await tester.tap(find.byKey(const Key('unified_privacy_policy_checkbox')));
+    await tester.pump();
 
     await tester.tap(find.byKey(const Key('unified_login_button')));
     await tester.pumpAndSettle();
@@ -393,6 +402,8 @@ void main() {
       find.byKey(const Key('unified_password_field')),
       'ValidPass2',
     );
+    await tester.tap(find.byKey(const Key('unified_privacy_policy_checkbox')));
+    await tester.pump();
 
     await tester.tap(find.byKey(const Key('unified_login_button')));
     await tester.pumpAndSettle();
@@ -461,6 +472,8 @@ void main() {
       find.byKey(const Key('unified_password_field')),
       'ValidPass3',
     );
+    await tester.tap(find.byKey(const Key('unified_privacy_policy_checkbox')));
+    await tester.pump();
 
     await tester.tap(find.byKey(const Key('unified_login_button')));
     await tester.pumpAndSettle();
@@ -527,6 +540,8 @@ void main() {
       find.byKey(const Key('unified_password_field')),
       'ValidPass4',
     );
+    await tester.tap(find.byKey(const Key('unified_privacy_policy_checkbox')));
+    await tester.pump();
 
     await tester.tap(find.byKey(const Key('unified_login_button')));
     await tester.pumpAndSettle();
@@ -608,6 +623,8 @@ void main() {
       find.byKey(const Key('unified_password_field')),
       'Password123!',
     );
+    await tester.tap(find.byKey(const Key('unified_privacy_policy_checkbox')));
+    await tester.pump();
 
     await tester.tap(find.byKey(const Key('unified_login_button')));
     await tester.pumpAndSettle();
@@ -616,5 +633,88 @@ void main() {
     expect(find.byType(CustomerHomeScreen), findsOneWidget);
     // UnifiedLoginScreen is completely removed from the navigation stack
     expect(find.byType(UnifiedLoginScreen), findsNothing);
+  });
+
+  // --- 18. Privacy Policy Checkbox, Hyperlink, and Validation ---
+
+  testWidgets(
+      '18. Privacy Policy checkbox is unchecked by default, blocks login until checked, and opens URL on link tap',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 2280);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    var loginCalled = false;
+    Uri? launchedUri;
+    final mockClient = MockClient((request) async {
+      loginCalled = true;
+      return http.Response(jsonEncode({'detail': 'Unauthorized'}), 401);
+    });
+    final authApi = AuthApi(client: mockClient, baseUrl: 'http://localhost');
+
+    await tester.pumpWidget(
+      createWidget(
+        authApi: authApi,
+        privacyPolicyLauncher: (uri) async {
+          launchedUri = uri;
+          return true;
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final checkboxFinder =
+        find.byKey(const Key('unified_privacy_policy_checkbox'));
+    final linkFinder = find.byKey(const Key('unified_privacy_policy_link'));
+
+    expect(checkboxFinder, findsOneWidget);
+    expect(linkFinder, findsOneWidget);
+    expect(find.text('I agree to the '), findsOneWidget);
+    expect(find.text('Privacy Policy'), findsOneWidget);
+
+    // Unchecked by default
+    expect(tester.widget<Checkbox>(checkboxFinder).value, isFalse);
+
+    // Hyperlink is blue and underlined
+    final linkText = tester.widget<Text>(find.text('Privacy Policy'));
+    expect(linkText.style?.color, const Color(0xFF0A66D6));
+    expect(linkText.style?.decoration, TextDecoration.underline);
+
+    // Clicking Privacy Policy opens URL and does NOT check the checkbox
+    await tester.tap(linkFinder);
+    await tester.pumpAndSettle();
+    expect(
+      launchedUri.toString(),
+      'https://sites.google.com/view/scoreone-privacypolicy?usp=sharing',
+    );
+    expect(tester.widget<Checkbox>(checkboxFinder).value, isFalse);
+
+    // Attempting login without checking shows validation and blocks API call
+    await tester.enterText(
+      find.byKey(const Key('unified_phone_field')),
+      '9876543210',
+    );
+    await tester.enterText(
+      find.byKey(const Key('unified_password_field')),
+      'Password123!',
+    );
+    await tester.tap(find.byKey(const Key('unified_login_button')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Please agree to the Privacy Policy to continue'),
+      findsOneWidget,
+    );
+    expect(loginCalled, isFalse);
+
+    // Checking the box toggles state and allows login to proceed
+    await tester.tap(checkboxFinder);
+    await tester.pump();
+    expect(tester.widget<Checkbox>(checkboxFinder).value, isTrue);
+
+    await tester.tap(find.byKey(const Key('unified_login_button')));
+    await tester.pumpAndSettle();
+    expect(loginCalled, isTrue);
   });
 }

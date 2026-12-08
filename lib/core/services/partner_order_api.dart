@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import '../config/app_config.dart';
 import '../models/partner_order_models.dart';
 import 'partner_session_manager.dart';
+import 'session_revocation_handler.dart';
 import 'staff_session_manager.dart';
 
 class PartnerOrderApiException implements Exception {
@@ -30,9 +31,9 @@ class PartnerOrderApi {
     http.Client? client,
     String? baseUrl,
     PartnerSessionManager? sessionManager,
-  })  : _client = client ?? http.Client(),
-        _baseUrl = baseUrl ?? AppConfig.baseUrl,
-        _sessionManager = sessionManager ?? PartnerSessionManager.instance;
+  }) : _client = client ?? http.Client(),
+       _baseUrl = baseUrl ?? AppConfig.baseUrl,
+       _sessionManager = sessionManager ?? PartnerSessionManager.instance;
 
   final http.Client _client;
   final String _baseUrl;
@@ -61,10 +62,12 @@ class PartnerOrderApi {
     final url = Uri.parse('$_baseUrl/api/v1/orders/preview');
     final payload = {
       'items': items
-          .map((item) => {
-                'product_id': item.product.id,
-                'quantity': item.quantity,
-              })
+          .map(
+            (item) => {
+              'product_id': item.product.id,
+              'quantity': item.quantity,
+            },
+          )
           .toList(),
     };
 
@@ -79,7 +82,10 @@ class PartnerOrderApi {
         return PartnerOrderPreviewResponse.fromJson(data);
       }
 
-      final errorBody = _parseError(response.body);
+      final errorBody = _parseError(
+        response.body,
+        statusCode: response.statusCode,
+      );
       throw PartnerOrderApiException(
         message: errorBody,
         statusCode: response.statusCode,
@@ -91,9 +97,7 @@ class PartnerOrderApi {
         statusCode: 408,
       );
     } on http.ClientException catch (e) {
-      throw PartnerOrderApiException(
-        message: 'Network error: ${e.message}',
-      );
+      throw PartnerOrderApiException(message: 'Network error: ${e.message}');
     } catch (e) {
       if (e is PartnerOrderApiException) rethrow;
       throw PartnerOrderApiException(message: e.toString());
@@ -108,10 +112,12 @@ class PartnerOrderApi {
     final url = Uri.parse('$_baseUrl/api/v1/orders');
     final payload = {
       'items': items
-          .map((item) => {
-                'product_id': item.product.id,
-                'quantity': item.quantity,
-              })
+          .map(
+            (item) => {
+              'product_id': item.product.id,
+              'quantity': item.quantity,
+            },
+          )
           .toList(),
       if (notes != null && notes.isNotEmpty) 'notes': notes,
       if (idempotencyKey != null && idempotencyKey.isNotEmpty)
@@ -129,7 +135,10 @@ class PartnerOrderApi {
         return PartnerOrderResponse.fromJson(data);
       }
 
-      final errorBody = _parseError(response.body);
+      final errorBody = _parseError(
+        response.body,
+        statusCode: response.statusCode,
+      );
       throw PartnerOrderApiException(
         message: errorBody,
         statusCode: response.statusCode,
@@ -153,8 +162,9 @@ class PartnerOrderApi {
   Future<List<PartnerOrderResponse>> listOrders() async {
     final url = Uri.parse('$_baseUrl/api/v1/orders');
     try {
-      final response =
-          await _client.get(url, headers: await _headers()).timeout(_timeout);
+      final response = await _client
+          .get(url, headers: await _headers())
+          .timeout(_timeout);
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
@@ -165,14 +175,16 @@ class PartnerOrderApi {
           );
         }
         return decoded
-            .map((item) => PartnerOrderResponse.fromJson(
-                  Map<String, dynamic>.from(item as Map),
-                ))
+            .map(
+              (item) => PartnerOrderResponse.fromJson(
+                Map<String, dynamic>.from(item as Map),
+              ),
+            )
             .toList();
       }
 
       throw PartnerOrderApiException(
-        message: _parseError(response.body),
+        message: _parseError(response.body, statusCode: response.statusCode),
         statusCode: response.statusCode,
       );
     } on TimeoutException {
@@ -196,15 +208,19 @@ class PartnerOrderApi {
     final url = Uri.parse('$_baseUrl/api/v1/orders/$orderId');
     try {
       final headers = await _headers();
-      final response =
-          await _client.get(url, headers: headers).timeout(_timeout);
+      final response = await _client
+          .get(url, headers: headers)
+          .timeout(_timeout);
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
         return PartnerOrderResponse.fromJson(data);
       }
 
-      final errorBody = _parseError(response.body);
+      final errorBody = _parseError(
+        response.body,
+        statusCode: response.statusCode,
+      );
       throw PartnerOrderApiException(
         message: errorBody,
         statusCode: response.statusCode,
@@ -226,14 +242,18 @@ class PartnerOrderApi {
     final url = Uri.parse('$_baseUrl/api/v1/orders/$orderId/pdf');
     try {
       final headers = await _headers();
-      final response =
-          await _client.get(url, headers: headers).timeout(_timeout);
+      final response = await _client
+          .get(url, headers: headers)
+          .timeout(_timeout);
 
       if (response.statusCode == 200) {
         return response.bodyBytes;
       }
 
-      final errorBody = _parseError(response.body);
+      final errorBody = _parseError(
+        response.body,
+        statusCode: response.statusCode,
+      );
       throw PartnerOrderApiException(
         message: errorBody,
         statusCode: response.statusCode,
@@ -251,8 +271,10 @@ class PartnerOrderApi {
     }
   }
 
-  Future<PartnerOrderResponse> cancelOrder(int orderId,
-      {String? reason}) async {
+  Future<PartnerOrderResponse> cancelOrder(
+    int orderId, {
+    String? reason,
+  }) async {
     final url = Uri.parse('$_baseUrl/api/v1/orders/$orderId/cancel');
     try {
       final headers = await _headers();
@@ -271,7 +293,10 @@ class PartnerOrderApi {
         return PartnerOrderResponse.fromJson(data);
       }
 
-      final errorBody = _parseError(response.body);
+      final errorBody = _parseError(
+        response.body,
+        statusCode: response.statusCode,
+      );
       throw PartnerOrderApiException(
         message: errorBody,
         statusCode: response.statusCode,
@@ -293,15 +318,19 @@ class PartnerOrderApi {
     final url = Uri.parse('$_baseUrl/api/v1/orders/dashboard/stats');
     try {
       final headers = await _headers();
-      final response =
-          await _client.get(url, headers: headers).timeout(_timeout);
+      final response = await _client
+          .get(url, headers: headers)
+          .timeout(_timeout);
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
         return PartnerDashboardStats.fromJson(data);
       }
 
-      final errorBody = _parseError(response.body);
+      final errorBody = _parseError(
+        response.body,
+        statusCode: response.statusCode,
+      );
       throw PartnerOrderApiException(
         message: errorBody,
         statusCode: response.statusCode,
@@ -319,20 +348,38 @@ class PartnerOrderApi {
     }
   }
 
-  String _parseError(String body) {
+  String _parseError(String body, {int? statusCode}) {
+    String message;
     try {
       final json = jsonDecode(body);
       if (json is Map && json.containsKey('detail')) {
         final detail = json['detail'];
-        if (detail is String) return detail;
-        if (detail is List && detail.isNotEmpty) {
+        if (detail is String) {
+          message = detail;
+        } else if (detail is List && detail.isNotEmpty) {
           final first = detail.first;
           if (first is Map && first.containsKey('msg')) {
-            return first['msg'].toString();
+            message = first['msg'].toString();
+          } else {
+            message =
+                'An unexpected error occurred while communicating with the server.';
           }
+        } else {
+          message =
+              'An unexpected error occurred while communicating with the server.';
         }
+      } else {
+        message =
+            'An unexpected error occurred while communicating with the server.';
       }
-    } catch (_) {}
-    return 'An unexpected error occurred while communicating with the server.';
+    } catch (_) {
+      message =
+          'An unexpected error occurred while communicating with the server.';
+    }
+    if (statusCode == 401 &&
+        SessionRevocationHandler.isSessionRevokedError(message)) {
+      SessionRevocationHandler.handleSessionRevocation(role: 'partner');
+    }
+    return message;
   }
 }

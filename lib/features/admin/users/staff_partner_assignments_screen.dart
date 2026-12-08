@@ -4,10 +4,7 @@ import '../../../core/models/admin_models.dart';
 import '../../../core/services/admin_api.dart';
 
 class StaffPartnerAssignmentsScreen extends StatefulWidget {
-  const StaffPartnerAssignmentsScreen({
-    super.key,
-    required this.adminApi,
-  });
+  const StaffPartnerAssignmentsScreen({super.key, required this.adminApi});
 
   final AdminApi adminApi;
 
@@ -68,9 +65,7 @@ class _StaffPartnerAssignmentsScreenState
     }
     try {
       final assignments = await widget.adminApi.getStaffPartnerAssignments(
-        isActive: _statusFilter == 'all'
-            ? null
-            : (_statusFilter == 'active'),
+        isActive: _statusFilter == 'all' ? null : (_statusFilter == 'active'),
       );
       if (!mounted || requestId != _assignmentRequestId) return;
       setState(() {
@@ -107,9 +102,7 @@ class _StaffPartnerAssignmentsScreenState
       final staff = await _loadUsers('staff');
       final partners = await _loadUsers('partner');
       final assignments = await widget.adminApi.getStaffPartnerAssignments(
-        isActive: _statusFilter == 'all'
-            ? null
-            : (_statusFilter == 'active'),
+        isActive: _statusFilter == 'all' ? null : (_statusFilter == 'active'),
       );
       if (!mounted || requestId != _assignmentRequestId) return;
       setState(() {
@@ -169,7 +162,8 @@ class _StaffPartnerAssignmentsScreenState
   }
 
   Future<void> _showReassignDialog(
-      AdminStaffPartnerAssignment assignment) async {
+    AdminStaffPartnerAssignment assignment,
+  ) async {
     int? selectedStaffId = _staff.any((u) => u.id == assignment.staffId)
         ? assignment.staffId
         : null;
@@ -229,7 +223,8 @@ class _StaffPartnerAssignmentsScreenState
                         ),
                       )
                       .toList(growable: false),
-                  onChanged: (val) => setDialogState(() => selectedStaffId = val),
+                  onChanged: (val) =>
+                      setDialogState(() => selectedStaffId = val),
                 ),
             ],
           ),
@@ -298,7 +293,8 @@ class _StaffPartnerAssignmentsScreenState
   }
 
   Future<void> _confirmToggleStatus(
-      AdminStaffPartnerAssignment assignment) async {
+    AdminStaffPartnerAssignment assignment,
+  ) async {
     if (!assignment.isActive) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -354,8 +350,7 @@ class _StaffPartnerAssignmentsScreenState
     });
 
     try {
-      final updated =
-          await widget.adminApi.updateStaffPartnerAssignmentStatus(
+      final updated = await widget.adminApi.updateStaffPartnerAssignmentStatus(
         assignmentId: assignment.id,
         isActive: targetActive,
       );
@@ -445,11 +440,11 @@ class _StaffPartnerAssignmentsScreenState
                             const SizedBox(height: 10),
                             if (_assignments.isEmpty)
                               _buildEmptyAssignments()
-                        else
-                          ..._assignments.map(_buildAssignmentCard),
-                      ],
-                    ),
-                  ),
+                            else
+                              ..._assignments.map(_buildAssignmentCard),
+                          ],
+                        ),
+                      ),
           ),
         ),
       ),
@@ -631,8 +626,10 @@ class _StaffPartnerAssignmentsScreenState
                 labelText: 'Staff member',
                 border: OutlineInputBorder(),
                 isDense: true,
-                contentPadding:
-                    EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
               ),
               items: _staff
                   .map(
@@ -666,8 +663,10 @@ class _StaffPartnerAssignmentsScreenState
                 labelText: 'Partner',
                 border: OutlineInputBorder(),
                 isDense: true,
-                contentPadding:
-                    EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
               ),
               items: _partners
                   .map(
@@ -790,8 +789,18 @@ class _StaffPartnerAssignmentsScreenState
     if (dt == null) return 'Unavailable';
     final local = dt.toLocal();
     final months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     final day = local.day.toString().padLeft(2, '0');
     final month = months[local.month - 1];

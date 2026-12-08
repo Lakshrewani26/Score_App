@@ -225,7 +225,7 @@ class AdminHomeScreen extends StatelessWidget {
                               ),
                               const SizedBox(height: 4),
                               const Text(
-                                'Score Admin Dashboard',
+                                'ScoreOne Admin Dashboard',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: _royalBlue,

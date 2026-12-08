@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../config/app_config.dart';
 import '../models/customer_points_models.dart';
 import 'customer_session_manager.dart';
+import 'session_revocation_handler.dart';
 
 class CustomerApiException implements Exception {
   const CustomerApiException(this.message, {this.statusCode});
@@ -18,10 +19,7 @@ class CustomerApiException implements Exception {
 }
 
 class CustomerAuthResponse {
-  const CustomerAuthResponse({
-    required this.accessToken,
-    required this.user,
-  });
+  const CustomerAuthResponse({required this.accessToken, required this.user});
 
   final String accessToken;
   final CustomerUser user;
@@ -44,10 +42,9 @@ class CustomerApi {
     http.Client? client,
     String? baseUrl,
     CustomerSessionManager? sessionManager,
-  })  : _client = client ?? http.Client(),
-        _baseUrl =
-            (baseUrl ?? AppConfig.baseUrl).replaceAll(RegExp(r'/+$'), ''),
-        _sessionManager = sessionManager ?? CustomerSessionManager.instance;
+  }) : _client = client ?? http.Client(),
+       _baseUrl = (baseUrl ?? AppConfig.baseUrl).replaceAll(RegExp(r'/+$'), ''),
+       _sessionManager = sessionManager ?? CustomerSessionManager.instance;
 
   final http.Client _client;
   final String _baseUrl;
@@ -94,7 +91,7 @@ class CustomerApi {
       } on FormatException {
         // Keep status-based message
       }
-      throw CustomerApiException(message, statusCode: response.statusCode);
+      _throwCustomerException(message, response.statusCode);
     }
 
     try {
@@ -174,7 +171,7 @@ class CustomerApi {
       } on FormatException {
         // Keep status-based message
       }
-      throw CustomerApiException(message, statusCode: response.statusCode);
+      _throwCustomerException(message, response.statusCode);
     }
 
     try {
@@ -192,8 +189,7 @@ class CustomerApi {
   }
 
   Future<CustomerUser> getMe({String? token}) async {
-    final effectiveToken =
-        token ?? await _sessionManager.getToken();
+    final effectiveToken = token ?? await _sessionManager.getToken();
     if (effectiveToken == null || effectiveToken.isEmpty) {
       throw const CustomerApiException(
         'Not authenticated: no bearer token available',
@@ -203,13 +199,15 @@ class CustomerApi {
 
     http.Response response;
     try {
-      response = await _client.get(
-        Uri.parse('$_baseUrl/api/v1/auth/customer/me'),
-        headers: {
-          'Accept': 'application/json',
-          'Authorization': 'Bearer $effectiveToken',
-        },
-      ).timeout(const Duration(seconds: 15));
+      response = await _client
+          .get(
+            Uri.parse('$_baseUrl/api/v1/auth/customer/me'),
+            headers: {
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $effectiveToken',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
     } on TimeoutException {
       throw const CustomerApiException(
         'Connection timed out. Please check your network.',
@@ -228,7 +226,7 @@ class CustomerApi {
       } on FormatException {
         // fallback
       }
-      throw CustomerApiException(message, statusCode: response.statusCode);
+      _throwCustomerException(message, response.statusCode);
     }
 
     try {
@@ -246,8 +244,7 @@ class CustomerApi {
   }
 
   Future<CustomerBalance> getBalance({String? token}) async {
-    final effectiveToken =
-        token ?? await _sessionManager.getToken();
+    final effectiveToken = token ?? await _sessionManager.getToken();
     if (effectiveToken == null || effectiveToken.isEmpty) {
       throw const CustomerApiException(
         'Not authenticated: no bearer token available',
@@ -257,13 +254,15 @@ class CustomerApi {
 
     http.Response response;
     try {
-      response = await _client.get(
-        Uri.parse('$_baseUrl/api/v1/customer/balance'),
-        headers: {
-          'Accept': 'application/json',
-          'Authorization': 'Bearer $effectiveToken',
-        },
-      ).timeout(const Duration(seconds: 15));
+      response = await _client
+          .get(
+            Uri.parse('$_baseUrl/api/v1/customer/balance'),
+            headers: {
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $effectiveToken',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
     } on TimeoutException {
       throw const CustomerApiException(
         'Connection timed out. Please check your network.',
@@ -282,7 +281,7 @@ class CustomerApi {
       } on FormatException {
         // fallback
       }
-      throw CustomerApiException(message, statusCode: response.statusCode);
+      _throwCustomerException(message, response.statusCode);
     }
 
     try {
@@ -304,8 +303,7 @@ class CustomerApi {
     int pageSize = 20,
     String? token,
   }) async {
-    final effectiveToken =
-        token ?? await _sessionManager.getToken();
+    final effectiveToken = token ?? await _sessionManager.getToken();
     if (effectiveToken == null || effectiveToken.isEmpty) {
       throw const CustomerApiException(
         'Not authenticated: no bearer token available',
@@ -315,15 +313,17 @@ class CustomerApi {
 
     http.Response response;
     try {
-      response = await _client.get(
-        Uri.parse(
-          '$_baseUrl/api/v1/customer/points-history?page=$page&page_size=$pageSize',
-        ),
-        headers: {
-          'Accept': 'application/json',
-          'Authorization': 'Bearer $effectiveToken',
-        },
-      ).timeout(const Duration(seconds: 15));
+      response = await _client
+          .get(
+            Uri.parse(
+              '$_baseUrl/api/v1/customer/points-history?page=$page&page_size=$pageSize',
+            ),
+            headers: {
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $effectiveToken',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
     } on TimeoutException {
       throw const CustomerApiException(
         'Connection timed out. Please check your network.',
@@ -342,7 +342,7 @@ class CustomerApi {
       } on FormatException {
         // fallback
       }
-      throw CustomerApiException(message, statusCode: response.statusCode);
+      _throwCustomerException(message, response.statusCode);
     }
 
     try {
@@ -357,5 +357,13 @@ class CustomerApi {
         statusCode: response.statusCode,
       );
     }
+  }
+
+  Never _throwCustomerException(String message, int statusCode) {
+    if (statusCode == 401 &&
+        SessionRevocationHandler.isSessionRevokedError(message)) {
+      SessionRevocationHandler.handleSessionRevocation(role: 'customer');
+    }
+    throw CustomerApiException(message, statusCode: statusCode);
   }
 }

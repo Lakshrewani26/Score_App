@@ -8,6 +8,7 @@ import '../../../core/services/auth_api.dart';
 import '../../../core/services/customer_session_manager.dart';
 import '../../../core/services/partner_session_manager.dart';
 import '../../../core/services/staff_session_manager.dart';
+import '../../../core/widgets/privacy_policy_checkbox.dart';
 import '../../../core/widgets/score_logo.dart';
 import '../../admin/home/admin_home_screen.dart';
 import '../../customer/create_account/create_account_screen.dart';
@@ -23,6 +24,7 @@ class UnifiedLoginScreen extends StatefulWidget {
     this.partnerSessionManager,
     this.staffSessionManager,
     this.adminSessionManager,
+    this.privacyPolicyLauncher,
   });
 
   final AuthApi? authApi;
@@ -30,6 +32,7 @@ class UnifiedLoginScreen extends StatefulWidget {
   final PartnerSessionManager? partnerSessionManager;
   final StaffSessionManager? staffSessionManager;
   final AdminSessionManager? adminSessionManager;
+  final PrivacyPolicyUrlLauncher? privacyPolicyLauncher;
 
   @override
   State<UnifiedLoginScreen> createState() => _UnifiedLoginScreenState();
@@ -44,6 +47,7 @@ class _UnifiedLoginScreenState extends State<UnifiedLoginScreen> {
 
   bool _obscurePassword = true;
   bool _isLoading = false;
+  bool _agreedToPrivacyPolicy = false;
 
   late final AuthApi _api;
   late final CustomerSessionManager _customerSession;
@@ -81,6 +85,17 @@ class _UnifiedLoginScreenState extends State<UnifiedLoginScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Please enter both Phone Number and Password'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
+    if (!_agreedToPrivacyPolicy) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please agree to the Privacy Policy to continue'),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -248,7 +263,24 @@ class _UnifiedLoginScreenState extends State<UnifiedLoginScreen> {
                               child: Column(
                                 children: [
                                   _buildFormCard(context),
-                                  const SizedBox(height: 22),
+                                  const SizedBox(height: 14),
+                                  PrivacyPolicyCheckbox(
+                                    checkboxKey: const Key(
+                                      'unified_privacy_policy_checkbox',
+                                    ),
+                                    linkKey: const Key(
+                                      'unified_privacy_policy_link',
+                                    ),
+                                    value: _agreedToPrivacyPolicy,
+                                    enabled: !_isLoading,
+                                    urlLauncher: widget.privacyPolicyLauncher,
+                                    onChanged: (checked) {
+                                      setState(() {
+                                        _agreedToPrivacyPolicy = checked;
+                                      });
+                                    },
+                                  ),
+                                  const SizedBox(height: 16),
                                   _buildSubmitButton(),
                                   const SizedBox(height: 20),
                                   _buildCreateAccountFooter(context),

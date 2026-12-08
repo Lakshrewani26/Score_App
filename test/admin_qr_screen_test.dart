@@ -133,7 +133,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('QR Code Generation'), findsOneWidget);
-      expect(find.text('Manage QR codes for Score'), findsOneWidget);
+      expect(find.text('Manage QR codes for ScoreOne'), findsOneWidget);
 
       // 4 Categories
       expect(find.text('Product QR'), findsWidgets);

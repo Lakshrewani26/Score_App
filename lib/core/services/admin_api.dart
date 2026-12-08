@@ -11,6 +11,7 @@ import 'admin_reports_api.dart';
 import 'admin_qr_api.dart';
 import 'admin_settings_api.dart';
 import 'admin_session_manager.dart';
+import 'session_revocation_handler.dart';
 
 class AdminApiException implements Exception {
   AdminApiException(this.message, {this.statusCode, this.detail});
@@ -28,10 +29,9 @@ class AdminApi {
     http.Client? client,
     String? baseUrl,
     AdminSessionManager? sessionManager,
-  })  : _client = client ?? http.Client(),
-        _baseUrl =
-            (baseUrl ?? AppConfig.baseUrl).replaceAll(RegExp(r'/+$'), ''),
-        _sessionManager = sessionManager ?? AdminSessionManager.instance;
+  }) : _client = client ?? http.Client(),
+       _baseUrl = (baseUrl ?? AppConfig.baseUrl).replaceAll(RegExp(r'/+$'), ''),
+       _sessionManager = sessionManager ?? AdminSessionManager.instance;
 
   final http.Client _client;
   final String _baseUrl;
@@ -46,7 +46,8 @@ class AdminApi {
   }
 
   Future<http.Response> _sendWithTimeout(
-      Future<http.Response> Function() call) async {
+    Future<http.Response> Function() call,
+  ) async {
     try {
       return await call();
     } on TimeoutException {
@@ -55,10 +56,7 @@ class AdminApi {
         statusCode: 0,
       );
     } on http.ClientException catch (e) {
-      throw AdminApiException(
-        'Network error: ${e.message}',
-        statusCode: 0,
-      );
+      throw AdminApiException('Network error: ${e.message}', statusCode: 0);
     } catch (e) {
       if (e is AdminApiException) rethrow;
       throw AdminApiException(
@@ -69,7 +67,9 @@ class AdminApi {
   }
 
   AdminApiException _parseError(
-      http.Response response, String fallbackMessage) {
+    http.Response response,
+    String fallbackMessage,
+  ) {
     String errorMessage = fallbackMessage;
     dynamic detail;
     try {
@@ -94,11 +94,15 @@ class AdminApi {
         detail: detail,
       );
     } else if (response.statusCode == 401) {
-      return AdminApiException(
+      final ex = AdminApiException(
         errorMessage.isNotEmpty ? errorMessage : 'Invalid or expired session',
         statusCode: 401,
         detail: detail,
       );
+      if (SessionRevocationHandler.isSessionRevokedError(errorMessage)) {
+        SessionRevocationHandler.handleSessionRevocation(role: 'admin');
+      }
+      return ex;
     } else if (response.statusCode == 403) {
       return AdminApiException(
         errorMessage.isNotEmpty
@@ -161,10 +165,7 @@ class AdminApi {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
         },
-        body: jsonEncode({
-          'mobile': cleanedMobile,
-          'password': password,
-        }),
+        body: jsonEncode({'mobile': cleanedMobile, 'password': password}),
       );
     } on TimeoutException {
       throw AdminApiException(
@@ -172,10 +173,7 @@ class AdminApi {
         statusCode: 0,
       );
     } on http.ClientException catch (e) {
-      throw AdminApiException(
-        'Network error: ${e.message}',
-        statusCode: 0,
-      );
+      throw AdminApiException('Network error: ${e.message}', statusCode: 0);
     } catch (e) {
       if (e is AdminApiException) rethrow;
       throw AdminApiException(
@@ -277,10 +275,7 @@ class AdminApi {
         statusCode: 0,
       );
     } on http.ClientException catch (e) {
-      throw AdminApiException(
-        'Network error: ${e.message}',
-        statusCode: 0,
-      );
+      throw AdminApiException('Network error: ${e.message}', statusCode: 0);
     } catch (e) {
       if (e is AdminApiException) rethrow;
       throw AdminApiException(
@@ -380,13 +375,15 @@ class AdminApi {
     }
 
     final url = _uri('/api/v1/admin/users', queryParams);
-    final response = await _sendWithTimeout(() => _client.get(
-          url,
-          headers: {
-            'Authorization': 'Bearer $activeToken',
-            'Accept': 'application/json',
-          },
-        ));
+    final response = await _sendWithTimeout(
+      () => _client.get(
+        url,
+        headers: {
+          'Authorization': 'Bearer $activeToken',
+          'Accept': 'application/json',
+        },
+      ),
+    );
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       try {
@@ -424,10 +421,7 @@ class AdminApi {
     }
     final response = await _sendWithTimeout(
       () => _client.get(
-        _uri(
-          '/api/v1/admin/staff-partner-assignments',
-          queryParameters,
-        ),
+        _uri('/api/v1/admin/staff-partner-assignments', queryParameters),
         headers: {
           'Authorization': 'Bearer $activeToken',
           'Accept': 'application/json',
@@ -440,12 +434,14 @@ class AdminApi {
         if (decoded is! List<dynamic>) {
           throw const FormatException('Expected JSON list');
         }
-        return decoded.map((item) {
-          if (item is! Map<String, dynamic>) {
-            throw const FormatException('Invalid assignment item');
-          }
-          return AdminStaffPartnerAssignment.fromJson(item);
-        }).toList(growable: false);
+        return decoded
+            .map((item) {
+              if (item is! Map<String, dynamic>) {
+                throw const FormatException('Invalid assignment item');
+              }
+              return AdminStaffPartnerAssignment.fromJson(item);
+            })
+            .toList(growable: false);
       } on FormatException {
         throw AdminApiException(
           'Invalid response received from server',
@@ -548,23 +544,21 @@ class AdminApi {
   Future<AdminStaffPartnerAssignment> deactivateStaffPartnerAssignment(
     int assignmentId, {
     String? token,
-  }) =>
-      updateStaffPartnerAssignmentStatus(
-        assignmentId: assignmentId,
-        isActive: false,
-        token: token,
-      );
+  }) => updateStaffPartnerAssignmentStatus(
+    assignmentId: assignmentId,
+    isActive: false,
+    token: token,
+  );
 
   /// Reactivate an existing Staff-Partner assignment.
   Future<AdminStaffPartnerAssignment> reactivateStaffPartnerAssignment(
     int assignmentId, {
     String? token,
-  }) =>
-      updateStaffPartnerAssignmentStatus(
-        assignmentId: assignmentId,
-        isActive: true,
-        token: token,
-      );
+  }) => updateStaffPartnerAssignmentStatus(
+    assignmentId: assignmentId,
+    isActive: true,
+    token: token,
+  );
 
   /// Retrieve full user details including role-specific profile data.
   Future<AdminUserDetail> getUserDetail({
@@ -580,13 +574,15 @@ class AdminApi {
     }
 
     final url = _uri('/api/v1/admin/users/$userId');
-    final response = await _sendWithTimeout(() => _client.get(
-          url,
-          headers: {
-            'Authorization': 'Bearer $activeToken',
-            'Accept': 'application/json',
-          },
-        ));
+    final response = await _sendWithTimeout(
+      () => _client.get(
+        url,
+        headers: {
+          'Authorization': 'Bearer $activeToken',
+          'Accept': 'application/json',
+        },
+      ),
+    );
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       try {
@@ -620,15 +616,17 @@ class AdminApi {
     }
 
     final url = _uri('/api/v1/admin/users/partners');
-    final response = await _sendWithTimeout(() => _client.post(
-          url,
-          headers: {
-            'Authorization': 'Bearer $activeToken',
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-          },
-          body: jsonEncode(payload.toJson()),
-        ));
+    final response = await _sendWithTimeout(
+      () => _client.post(
+        url,
+        headers: {
+          'Authorization': 'Bearer $activeToken',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode(payload.toJson()),
+      ),
+    );
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       try {
@@ -662,15 +660,17 @@ class AdminApi {
     }
 
     final url = _uri('/api/v1/admin/users/staff');
-    final response = await _sendWithTimeout(() => _client.post(
-          url,
-          headers: {
-            'Authorization': 'Bearer $activeToken',
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-          },
-          body: jsonEncode(payload.toJson()),
-        ));
+    final response = await _sendWithTimeout(
+      () => _client.post(
+        url,
+        headers: {
+          'Authorization': 'Bearer $activeToken',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode(payload.toJson()),
+      ),
+    );
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       try {
@@ -705,15 +705,17 @@ class AdminApi {
     }
 
     final url = _uri('/api/v1/admin/users/$userId/status');
-    final response = await _sendWithTimeout(() => _client.post(
-          url,
-          headers: {
-            'Authorization': 'Bearer $activeToken',
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-          },
-          body: jsonEncode({'is_active': isActive}),
-        ));
+    final response = await _sendWithTimeout(
+      () => _client.post(
+        url,
+        headers: {
+          'Authorization': 'Bearer $activeToken',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode({'is_active': isActive}),
+      ),
+    );
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       try {
@@ -747,15 +749,17 @@ class AdminApi {
     }
 
     final url = _uri('/api/v1/admin/users/customers');
-    final response = await _sendWithTimeout(() => _client.post(
-          url,
-          headers: {
-            'Authorization': 'Bearer $activeToken',
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-          },
-          body: jsonEncode(payload.toJson()),
-        ));
+    final response = await _sendWithTimeout(
+      () => _client.post(
+        url,
+        headers: {
+          'Authorization': 'Bearer $activeToken',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode(payload.toJson()),
+      ),
+    );
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       try {
@@ -790,15 +794,17 @@ class AdminApi {
     }
 
     final url = _uri('/api/v1/admin/users/$userId');
-    final response = await _sendWithTimeout(() => _client.put(
-          url,
-          headers: {
-            'Authorization': 'Bearer $activeToken',
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-          },
-          body: jsonEncode(payload.toJson()),
-        ));
+    final response = await _sendWithTimeout(
+      () => _client.put(
+        url,
+        headers: {
+          'Authorization': 'Bearer $activeToken',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode(payload.toJson()),
+      ),
+    );
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       try {
@@ -832,13 +838,15 @@ class AdminApi {
     }
 
     final url = _uri('/api/v1/admin/users/$userId');
-    final response = await _sendWithTimeout(() => _client.delete(
-          url,
-          headers: {
-            'Authorization': 'Bearer $activeToken',
-            'Accept': 'application/json',
-          },
-        ));
+    final response = await _sendWithTimeout(
+      () => _client.delete(
+        url,
+        headers: {
+          'Authorization': 'Bearer $activeToken',
+          'Accept': 'application/json',
+        },
+      ),
+    );
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       try {
@@ -885,13 +893,15 @@ class AdminApi {
     }
 
     final url = _uri('/api/v1/admin/zones', queryParams);
-    final response = await _sendWithTimeout(() => _client.get(
-          url,
-          headers: {
-            'Authorization': 'Bearer $activeToken',
-            'Accept': 'application/json',
-          },
-        ));
+    final response = await _sendWithTimeout(
+      () => _client.get(
+        url,
+        headers: {
+          'Authorization': 'Bearer $activeToken',
+          'Accept': 'application/json',
+        },
+      ),
+    );
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       try {
@@ -931,20 +941,22 @@ class AdminApi {
     }
 
     final url = _uri('/api/v1/admin/zones');
-    final response = await _sendWithTimeout(() => _client.post(
-          url,
-          headers: {
-            'Authorization': 'Bearer $activeToken',
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-          },
-          body: jsonEncode({
-            'name': name.trim(),
-            if (description != null && description.trim().isNotEmpty)
-              'description': description.trim(),
-            'is_active': isActive,
-          }),
-        ));
+    final response = await _sendWithTimeout(
+      () => _client.post(
+        url,
+        headers: {
+          'Authorization': 'Bearer $activeToken',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode({
+          'name': name.trim(),
+          if (description != null && description.trim().isNotEmpty)
+            'description': description.trim(),
+          'is_active': isActive,
+        }),
+      ),
+    );
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       try {
@@ -986,15 +998,17 @@ class AdminApi {
     if (isActive != null) body['is_active'] = isActive;
 
     final url = _uri('/api/v1/admin/zones/$zoneId');
-    final response = await _sendWithTimeout(() => _client.patch(
-          url,
-          headers: {
-            'Authorization': 'Bearer $activeToken',
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-          },
-          body: jsonEncode(body),
-        ));
+    final response = await _sendWithTimeout(
+      () => _client.patch(
+        url,
+        headers: {
+          'Authorization': 'Bearer $activeToken',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode(body),
+      ),
+    );
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       try {
@@ -1029,15 +1043,17 @@ class AdminApi {
     }
 
     final url = _uri('/api/v1/admin/zones/$zoneId/status');
-    final response = await _sendWithTimeout(() => _client.post(
-          url,
-          headers: {
-            'Authorization': 'Bearer $activeToken',
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-          },
-          body: jsonEncode({'is_active': isActive}),
-        ));
+    final response = await _sendWithTimeout(
+      () => _client.post(
+        url,
+        headers: {
+          'Authorization': 'Bearer $activeToken',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode({'is_active': isActive}),
+      ),
+    );
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       try {
@@ -1067,16 +1083,10 @@ class AdminApi {
     String? token,
   }) async {
     if (currentPassword.isEmpty) {
-      throw AdminApiException(
-        'Current password is required',
-        statusCode: 400,
-      );
+      throw AdminApiException('Current password is required', statusCode: 400);
     }
     if (newPassword.isEmpty) {
-      throw AdminApiException(
-        'New password is required',
-        statusCode: 400,
-      );
+      throw AdminApiException('New password is required', statusCode: 400);
     }
     if (newPassword.length < 8) {
       throw AdminApiException(
@@ -1100,18 +1110,20 @@ class AdminApi {
     }
 
     final url = _uri('/api/v1/admin/me/password');
-    final response = await _sendWithTimeout(() => _client.post(
-          url,
-          headers: {
-            'Authorization': 'Bearer $activeToken',
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-          },
-          body: jsonEncode({
-            'current_password': currentPassword,
-            'new_password': newPassword,
-          }),
-        ));
+    final response = await _sendWithTimeout(
+      () => _client.post(
+        url,
+        headers: {
+          'Authorization': 'Bearer $activeToken',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode({
+          'current_password': currentPassword,
+          'new_password': newPassword,
+        }),
+      ),
+    );
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       try {
@@ -1137,10 +1149,10 @@ class AdminApi {
 
   AdminCatalogueApi? _catalogueApi;
   AdminCatalogueApi get catalogue => _catalogueApi ??= AdminCatalogueApi(
-        client: _client,
-        baseUrl: _baseUrl,
-        sessionManager: _sessionManager,
-      );
+    client: _client,
+    baseUrl: _baseUrl,
+    sessionManager: _sessionManager,
+  );
 
   /// List products for Admin.
   Future<AdminProductListResponse> getAdminProducts({
@@ -1154,19 +1166,18 @@ class AdminApi {
     bool? hasPrice,
     bool? priceMissing,
     String? token,
-  }) =>
-      catalogue.getAdminProducts(
-        page: page,
-        pageSize: pageSize,
-        search: search,
-        categoryId: categoryId,
-        vehicleType: vehicleType,
-        status: status,
-        isActive: isActive,
-        hasPrice: hasPrice,
-        priceMissing: priceMissing,
-        token: token,
-      );
+  }) => catalogue.getAdminProducts(
+    page: page,
+    pageSize: pageSize,
+    search: search,
+    categoryId: categoryId,
+    vehicleType: vehicleType,
+    status: status,
+    isActive: isActive,
+    hasPrice: hasPrice,
+    priceMissing: priceMissing,
+    token: token,
+  );
 
   /// Retrieve full product details for Admin.
   Future<AdminProduct> getAdminProductDetail(int productId, {String? token}) =>
@@ -1176,24 +1187,21 @@ class AdminApi {
   Future<AdminProduct> createProduct(
     AdminProductCreateRequest request, {
     String? token,
-  }) =>
-      catalogue.createProduct(request, token: token);
+  }) => catalogue.createProduct(request, token: token);
 
   /// Update editable product fields.
   Future<AdminProduct> updateProduct(
     int productId,
     AdminProductUpdateRequest request, {
     String? token,
-  }) =>
-      catalogue.updateProduct(productId, request, token: token);
+  }) => catalogue.updateProduct(productId, request, token: token);
 
   /// Activate or deactivate a product.
   Future<AdminProduct> updateProductStatus(
     int productId,
     bool isActive, {
     String? token,
-  }) =>
-      catalogue.updateProductStatus(productId, isActive, token: token);
+  }) => catalogue.updateProductStatus(productId, isActive, token: token);
 
   /// List all categories for Admin (active and inactive) with product count.
   Future<List<AdminCategory>> getAdminCategories({
@@ -1201,28 +1209,25 @@ class AdminApi {
     bool? isActive,
     String? search,
     String? token,
-  }) =>
-      catalogue.getAdminCategories(
-        status: status,
-        isActive: isActive,
-        search: search,
-        token: token,
-      );
+  }) => catalogue.getAdminCategories(
+    status: status,
+    isActive: isActive,
+    search: search,
+    token: token,
+  );
 
   /// Create a new product category.
   Future<AdminCategory> createCategory(
     AdminCategoryCreateRequest request, {
     String? token,
-  }) =>
-      catalogue.createCategory(request, token: token);
+  }) => catalogue.createCategory(request, token: token);
 
   /// Activate or deactivate a category.
   Future<AdminCategory> updateCategoryStatus(
     int categoryId,
     bool isActive, {
     String? token,
-  }) =>
-      catalogue.updateCategoryStatus(categoryId, isActive, token: token);
+  }) => catalogue.updateCategoryStatus(categoryId, isActive, token: token);
 
   // ---------------------------------------------------------------------------
   // Admin Orders & Requests Integration
@@ -1230,10 +1235,10 @@ class AdminApi {
 
   AdminOrdersApi? _ordersApi;
   AdminOrdersApi get orders => _ordersApi ??= AdminOrdersApi(
-        client: _client,
-        baseUrl: _baseUrl,
-        sessionManager: _sessionManager,
-      );
+    client: _client,
+    baseUrl: _baseUrl,
+    sessionManager: _sessionManager,
+  );
 
   // ---------------------------------------------------------------------------
   // Admin Reports & Analytics Integration
@@ -1241,10 +1246,10 @@ class AdminApi {
 
   AdminReportsApi? _reportsApi;
   AdminReportsApi get reports => _reportsApi ??= AdminReportsApi(
-        client: _client,
-        baseUrl: _baseUrl,
-        sessionManager: _sessionManager,
-      );
+    client: _client,
+    baseUrl: _baseUrl,
+    sessionManager: _sessionManager,
+  );
 
   // ---------------------------------------------------------------------------
   // Admin System Settings & Points Rules Integration
@@ -1252,10 +1257,10 @@ class AdminApi {
 
   AdminSettingsApi? _settingsApi;
   AdminSettingsApi get settings => _settingsApi ??= AdminSettingsApi(
-        client: _client,
-        baseUrl: _baseUrl,
-        sessionManager: _sessionManager,
-      );
+    client: _client,
+    baseUrl: _baseUrl,
+    sessionManager: _sessionManager,
+  );
 
   // ---------------------------------------------------------------------------
   // Admin QR Code Generation & Batch Management Integration
@@ -1263,8 +1268,8 @@ class AdminApi {
 
   AdminQrApi? _qrApi;
   AdminQrApi get qr => _qrApi ??= AdminQrApi(
-        client: _client,
-        baseUrl: _baseUrl,
-        sessionManager: _sessionManager,
-      );
+    client: _client,
+    baseUrl: _baseUrl,
+    sessionManager: _sessionManager,
+  );
 }

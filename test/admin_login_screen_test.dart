@@ -230,6 +230,92 @@ void main() {
 
       expect(find.byType(WelcomeScreen), findsOneWidget);
     });
+
+    testWidgets(
+        'Privacy Policy checkbox is unchecked by default, blocks login until checked, and opens URL on link tap',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1080, 2280);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      var loginCalled = false;
+      Uri? launchedUri;
+      final client = MockClient((request) async {
+        loginCalled = true;
+        return http.Response(jsonEncode({'detail': 'Unauthorized'}), 401);
+      });
+      final api = AdminApi(client: client, baseUrl: 'http://localhost');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AdminLoginScreen(
+            adminApi: api,
+            privacyPolicyLauncher: (uri) async {
+              launchedUri = uri;
+              return true;
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final checkboxFinder =
+          find.byKey(const Key('admin_privacy_policy_checkbox'));
+      final linkFinder = find.byKey(const Key('admin_privacy_policy_link'));
+
+      expect(checkboxFinder, findsOneWidget);
+      expect(linkFinder, findsOneWidget);
+      expect(find.text('I agree to the '), findsOneWidget);
+      expect(find.text('Privacy Policy'), findsOneWidget);
+
+      // Unchecked by default
+      expect(tester.widget<Checkbox>(checkboxFinder).value, isFalse);
+
+      // Hyperlink is blue and underlined
+      final linkText = tester.widget<Text>(find.text('Privacy Policy'));
+      expect(linkText.style?.color, const Color(0xFF0A66D6));
+      expect(linkText.style?.decoration, TextDecoration.underline);
+
+      // Clicking Privacy Policy opens URL and does NOT check the checkbox
+      await tester.tap(linkFinder);
+      await tester.pumpAndSettle();
+      expect(
+        launchedUri.toString(),
+        'https://sites.google.com/view/scoreone-privacypolicy?usp=sharing',
+      );
+      expect(tester.widget<Checkbox>(checkboxFinder).value, isFalse);
+
+      // Attempting login without checking shows validation and blocks API call
+      final mobileFinder = find.byWidgetPredicate(
+        (widget) =>
+            widget is TextField &&
+            widget.decoration?.hintText == 'Mobile Number',
+      );
+      final passwordFinder = find.byWidgetPredicate(
+        (widget) =>
+            widget is TextField && widget.decoration?.hintText == 'Password',
+      );
+      await tester.enterText(mobileFinder, '9876543210');
+      await tester.enterText(passwordFinder, 'Admin@123');
+      await tester.tap(find.text('Submit'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Please agree to the Privacy Policy to continue'),
+        findsOneWidget,
+      );
+      expect(loginCalled, isFalse);
+
+      // Checking the box toggles state and allows login to proceed
+      await tester.tap(checkboxFinder);
+      await tester.pump();
+      expect(tester.widget<Checkbox>(checkboxFinder).value, isTrue);
+
+      await tester.tap(find.text('Submit'));
+      await tester.pumpAndSettle();
+      expect(loginCalled, isTrue);
+    });
   });
 
   group('AdminLoginScreen Backend Authentication & Dashboard Integration Tests',
@@ -284,6 +370,7 @@ void main() {
 
       await tester.enterText(mobileFinder, '9876543210');
       await tester.enterText(passwordFinder, 'Admin@123');
+      await tester.tap(find.byKey(const Key('admin_privacy_policy_checkbox')));
       await tester.pump();
 
       await tester.tap(find.text('Submit'));
@@ -292,7 +379,7 @@ void main() {
       // Navigated to AdminHomeScreen
       expect(find.byType(AdminHomeScreen), findsOneWidget);
       expect(find.text('Welcome, Super Admin'), findsOneWidget);
-      expect(find.text('Score Admin Dashboard'), findsOneWidget);
+      expect(find.text('ScoreOne Admin Dashboard'), findsOneWidget);
       expect(find.text('ACTIVE'), findsOneWidget);
       expect(find.text('User Management'), findsOneWidget);
       expect(find.text('Catalogue Management'), findsOneWidget);
@@ -354,6 +441,7 @@ void main() {
 
       await tester.enterText(mobileFinder, '9876543210');
       await tester.enterText(passwordFinder, 'Admin@123');
+      await tester.tap(find.byKey(const Key('admin_privacy_policy_checkbox')));
       await tester.pump();
 
       await tester.tap(find.text('Submit'));
@@ -401,6 +489,7 @@ void main() {
 
       await tester.enterText(mobileFinder, '9876543210');
       await tester.enterText(passwordFinder, 'WrongPass');
+      await tester.tap(find.byKey(const Key('admin_privacy_policy_checkbox')));
       await tester.pump();
 
       await tester.tap(find.text('Submit'));
@@ -445,6 +534,7 @@ void main() {
 
       await tester.enterText(mobileFinder, '9876543210');
       await tester.enterText(passwordFinder, 'Admin@123');
+      await tester.tap(find.byKey(const Key('admin_privacy_policy_checkbox')));
       await tester.pump();
 
       await tester.tap(find.text('Submit'));
@@ -489,6 +579,7 @@ void main() {
 
       await tester.enterText(mobileFinder, '9876543210');
       await tester.enterText(passwordFinder, 'Admin@123');
+      await tester.tap(find.byKey(const Key('admin_privacy_policy_checkbox')));
       await tester.pump();
 
       await tester.tap(find.text('Submit'));
@@ -531,6 +622,7 @@ void main() {
 
       await tester.enterText(mobileFinder, '9876543210');
       await tester.enterText(passwordFinder, 'Admin@123');
+      await tester.tap(find.byKey(const Key('admin_privacy_policy_checkbox')));
       await tester.pump();
 
       await tester.tap(find.text('Submit'));
@@ -572,6 +664,7 @@ void main() {
 
       await tester.enterText(mobileFinder, '9876543210');
       await tester.enterText(passwordFinder, 'Admin@123');
+      await tester.tap(find.byKey(const Key('admin_privacy_policy_checkbox')));
       await tester.pump();
 
       await tester.tap(find.text('Submit'));
@@ -619,6 +712,7 @@ void main() {
 
       await tester.enterText(mobileFinder, '9876543210');
       await tester.enterText(passwordFinder, 'Admin@123');
+      await tester.tap(find.byKey(const Key('admin_privacy_policy_checkbox')));
       await tester.pump();
 
       // First tap begins async request
@@ -664,7 +758,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Welcome, Super Admin'), findsOneWidget);
-      expect(find.text('Score Admin Dashboard'), findsOneWidget);
+      expect(find.text('ScoreOne Admin Dashboard'), findsOneWidget);
       expect(find.text('Mobile: 9876543210'), findsOneWidget);
       expect(find.text('#1'), findsOneWidget);
       expect(find.text('ADMIN'), findsOneWidget);

@@ -293,7 +293,7 @@ void main() {
 
       // Header title and subtitle
       expect(find.text('QR Code Generation'), findsOneWidget);
-      expect(find.text('Manage QR codes for Score'), findsOneWidget);
+      expect(find.text('Manage QR codes for ScoreOne'), findsOneWidget);
 
       // Phase notice
       expect(

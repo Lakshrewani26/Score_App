@@ -1,11 +1,11 @@
 {
-    "name": "Score_App",
-    "short_name": "Score_App",
+    "name": "ScoreOne",
+    "short_name": "ScoreOne",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "Score_App web application.",
+    "description": "ScoreOne web application.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

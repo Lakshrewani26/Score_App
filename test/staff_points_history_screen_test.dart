@@ -162,7 +162,7 @@ void main() {
       );
       expect(find.text('Points history is not available yet.'), findsOneWidget);
       expect(
-        find.text('Received points are retained in Score.'),
+        find.text('Received points are retained in ScoreOne.'),
         findsOneWidget,
       );
       expect(find.byKey(const Key('staff-balance-display')), findsOneWidget);
@@ -249,7 +249,7 @@ void main() {
       // Verify balance and retained-in-Score explanation
       expect(find.text('150 pts'), findsOneWidget);
       expect(
-        find.text('Received points are retained in Score.'),
+        find.text('Received points are retained in ScoreOne.'),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
@@ -512,7 +512,8 @@ void main() {
       expect(find.text('Points Received - Transfer B'), findsNothing);
 
       // Load More button visible
-      final loadMoreFinder = find.byKey(const Key('staff-points-history-load-more'));
+      final loadMoreFinder =
+          find.byKey(const Key('staff-points-history-load-more'));
       expect(loadMoreFinder, findsOneWidget);
 
       await tester.tap(loadMoreFinder);

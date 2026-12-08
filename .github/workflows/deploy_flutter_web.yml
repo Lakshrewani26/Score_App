@@ -35,7 +35,7 @@ jobs:
         run: flutter pub get
 
       - name: Build Flutter Web
-        run: flutter build web --release --base-href /Score_App/
+        run: flutter build web --release --target lib/main_admin_login.dart --base-href /Score_App/
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/services/admin_api.dart';
 import '../../../core/services/admin_session_manager.dart';
+import '../../../core/widgets/privacy_policy_checkbox.dart';
 import '../../../core/widgets/score_logo.dart';
 import '../../welcome/welcome_screen.dart';
 import '../home/admin_home_screen.dart';
@@ -13,10 +14,12 @@ class AdminLoginScreen extends StatefulWidget {
     super.key,
     this.adminApi,
     this.sessionManager,
+    this.privacyPolicyLauncher,
   });
 
   final AdminApi? adminApi;
   final AdminSessionManager? sessionManager;
+  final PrivacyPolicyUrlLauncher? privacyPolicyLauncher;
 
   @override
   State<AdminLoginScreen> createState() => _AdminLoginScreenState();
@@ -31,6 +34,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
 
   bool _obscurePassword = true;
   bool _isLoading = false;
+  bool _agreedToPrivacyPolicy = false;
 
   late final AdminApi _api;
   late final AdminSessionManager _session;
@@ -59,6 +63,17 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Please enter both Mobile Number and Password'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
+    if (!_agreedToPrivacyPolicy) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please agree to the Privacy Policy to continue'),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -193,7 +208,24 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                               child: Column(
                                 children: [
                                   _buildFormCard(context),
-                                  const SizedBox(height: 22),
+                                  const SizedBox(height: 14),
+                                  PrivacyPolicyCheckbox(
+                                    checkboxKey: const Key(
+                                      'admin_privacy_policy_checkbox',
+                                    ),
+                                    linkKey: const Key(
+                                      'admin_privacy_policy_link',
+                                    ),
+                                    value: _agreedToPrivacyPolicy,
+                                    enabled: !_isLoading,
+                                    urlLauncher: widget.privacyPolicyLauncher,
+                                    onChanged: (checked) {
+                                      setState(() {
+                                        _agreedToPrivacyPolicy = checked;
+                                      });
+                                    },
+                                  ),
+                                  const SizedBox(height: 16),
                                   _buildSubmitButton(),
                                 ],
                               ),

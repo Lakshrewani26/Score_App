@@ -381,7 +381,7 @@ class _StaffPointsHistoryScreenState extends State<StaffPointsHistoryScreen> {
           ),
           const SizedBox(height: 8),
           const Text(
-            'Received points are retained in Score.',
+            'Received points are retained in ScoreOne.',
             style: TextStyle(
               color: Color(0xFF4A6B94),
               fontSize: 11.5,

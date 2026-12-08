@@ -8,6 +8,7 @@ import '../models/partner_order_models.dart';
 import '../models/staff_payment_models.dart';
 import '../models/staff_points_models.dart';
 import 'staff_session_manager.dart';
+import 'session_revocation_handler.dart';
 
 export '../models/staff_payment_models.dart';
 export '../models/staff_points_models.dart';
@@ -77,7 +78,6 @@ class StaffAssignedPartner {
   }
 }
 
-
 class StaffDashboardStats {
   const StaffDashboardStats({
     required this.dealersCount,
@@ -103,11 +103,12 @@ class StaffApi {
     http.Client? client,
     String? baseUrl,
     StaffSessionManager? sessionManager,
-  })  : _client = client ?? http.Client(),
-        _baseUrl = (baseUrl ?? AppConfig.baseUrl)
-            .trim()
-            .replaceAll(RegExp(r'/+$'), ''),
-        _sessionManager = sessionManager ?? StaffSessionManager.instance;
+  }) : _client = client ?? http.Client(),
+       _baseUrl = (baseUrl ?? AppConfig.baseUrl).trim().replaceAll(
+         RegExp(r'/+$'),
+         '',
+       ),
+       _sessionManager = sessionManager ?? StaffSessionManager.instance;
 
   final http.Client _client;
   final String _baseUrl;
@@ -117,9 +118,7 @@ class StaffApi {
 
   Uri _uri(String path) => Uri.parse('$_baseUrl$path');
 
-  Future<http.Response> _send(
-    Future<http.Response> Function() request,
-  ) async {
+  Future<http.Response> _send(Future<http.Response> Function() request) async {
     try {
       return await request().timeout(const Duration(seconds: 15));
     } on TimeoutException {
@@ -128,10 +127,7 @@ class StaffApi {
         statusCode: 0,
       );
     } on http.ClientException catch (error) {
-      throw StaffApiException(
-        'Network error: ${error.message}',
-        statusCode: 0,
-      );
+      throw StaffApiException('Network error: ${error.message}', statusCode: 0);
     }
   }
 
@@ -144,6 +140,10 @@ class StaffApi {
       }
     } on FormatException {
       // Keep the status-specific fallback when the response is not JSON.
+    }
+    if (response.statusCode == 401 &&
+        SessionRevocationHandler.isSessionRevokedError(message)) {
+      SessionRevocationHandler.handleSessionRevocation(role: 'staff');
     }
     return StaffApiException(message, statusCode: response.statusCode);
   }
@@ -225,12 +225,14 @@ class StaffApi {
       if (body is! List<dynamic>) {
         throw const FormatException('Expected JSON list');
       }
-      return body.map((item) {
-        if (item is! Map<String, dynamic>) {
-          throw const FormatException('Invalid Partner item');
-        }
-        return StaffAssignedPartner.fromJson(item);
-      }).toList(growable: false);
+      return body
+          .map((item) {
+            if (item is! Map<String, dynamic>) {
+              throw const FormatException('Invalid Partner item');
+            }
+            return StaffAssignedPartner.fromJson(item);
+          })
+          .toList(growable: false);
     } on FormatException {
       throw StaffApiException(
         'Invalid response received from server',
@@ -273,9 +275,9 @@ class StaffApi {
     if (status != null && status.isNotEmpty) queryParams['status'] = status;
     if (search != null && search.isNotEmpty) queryParams['search'] = search;
 
-    final uri = Uri.parse('$_baseUrl/api/v1/staff/orders').replace(
-      queryParameters: queryParams.isNotEmpty ? queryParams : null,
-    );
+    final uri = Uri.parse(
+      '$_baseUrl/api/v1/staff/orders',
+    ).replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
 
     final response = await _send(
       () => _client.get(uri, headers: _authHeaders(token)),
@@ -289,12 +291,14 @@ class StaffApi {
       if (body is! List<dynamic>) {
         throw const FormatException('Expected JSON list');
       }
-      return body.map((item) {
-        if (item is! Map<String, dynamic>) {
-          throw const FormatException('Invalid Order item');
-        }
-        return PartnerOrderResponse.fromJson(item);
-      }).toList(growable: false);
+      return body
+          .map((item) {
+            if (item is! Map<String, dynamic>) {
+              throw const FormatException('Invalid Order item');
+            }
+            return PartnerOrderResponse.fromJson(item);
+          })
+          .toList(growable: false);
     } on FormatException {
       throw StaffApiException(
         'Invalid response received from server',
@@ -328,15 +332,15 @@ class StaffApi {
     }
   }
 
-  Future<PartnerOrderResponse> approveOrder(int orderId, {String? remarks}) async {
+  Future<PartnerOrderResponse> approveOrder(
+    int orderId, {
+    String? remarks,
+  }) async {
     final token = await _getToken();
     final response = await _send(
       () => _client.post(
         _uri('/api/v1/staff/orders/$orderId/approve'),
-        headers: {
-          ..._authHeaders(token),
-          'Content-Type': 'application/json',
-        },
+        headers: {..._authHeaders(token), 'Content-Type': 'application/json'},
         body: jsonEncode({
           if (remarks != null && remarks.isNotEmpty) 'remarks': remarks,
         }),
@@ -359,15 +363,15 @@ class StaffApi {
     }
   }
 
-  Future<PartnerOrderResponse> rejectOrder(int orderId, {String? remarks}) async {
+  Future<PartnerOrderResponse> rejectOrder(
+    int orderId, {
+    String? remarks,
+  }) async {
     final token = await _getToken();
     final response = await _send(
       () => _client.post(
         _uri('/api/v1/staff/orders/$orderId/reject'),
-        headers: {
-          ..._authHeaders(token),
-          'Content-Type': 'application/json',
-        },
+        headers: {..._authHeaders(token), 'Content-Type': 'application/json'},
         body: jsonEncode({
           if (remarks != null && remarks.isNotEmpty) 'remarks': remarks,
         }),
@@ -390,7 +394,6 @@ class StaffApi {
     }
   }
 
-
   Future<PartnerOrderResponse> updateOrderStatus(
     int orderId, {
     required String status,
@@ -400,10 +403,7 @@ class StaffApi {
     final response = await _send(
       () => _client.patch(
         _uri('/api/v1/staff/orders/$orderId/status'),
-        headers: {
-          ..._authHeaders(token),
-          'Content-Type': 'application/json',
-        },
+        headers: {..._authHeaders(token), 'Content-Type': 'application/json'},
         body: jsonEncode({
           'status': status,
           if (remarks != null && remarks.isNotEmpty) 'remarks': remarks,
@@ -446,10 +446,12 @@ class StaffApi {
         body: jsonEncode({
           'partner_id': partnerId,
           'items': items
-              .map((item) => {
-                    'product_id': item.product.id,
-                    'quantity': item.quantity,
-                  })
+              .map(
+                (item) => {
+                  'product_id': item.product.id,
+                  'quantity': item.quantity,
+                },
+              )
               .toList(),
           if (notes != null && notes.isNotEmpty) 'notes': notes,
           if (idempotencyKey != null && idempotencyKey.isNotEmpty)
@@ -509,14 +511,12 @@ class StaffApi {
       'page': page.toString(),
       'page_size': pageSize.toString(),
     };
-    final uri = Uri.parse('$_baseUrl/api/v1/staff/points-history')
-        .replace(queryParameters: queryParams);
+    final uri = Uri.parse(
+      '$_baseUrl/api/v1/staff/points-history',
+    ).replace(queryParameters: queryParams);
 
     final response = await _send(
-      () => _client.get(
-        uri,
-        headers: _authHeaders(token),
-      ),
+      () => _client.get(uri, headers: _authHeaders(token)),
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw _httpError(response, 'Failed to load staff points history');
@@ -550,14 +550,12 @@ class StaffApi {
     if (status != null && status.isNotEmpty) queryParams['status'] = status;
     if (search != null && search.isNotEmpty) queryParams['search'] = search;
 
-    final uri = Uri.parse('$_baseUrl/api/v1/staff/payments')
-        .replace(queryParameters: queryParams);
+    final uri = Uri.parse(
+      '$_baseUrl/api/v1/staff/payments',
+    ).replace(queryParameters: queryParams);
 
     final response = await _send(
-      () => _client.get(
-        uri,
-        headers: _authHeaders(token),
-      ),
+      () => _client.get(uri, headers: _authHeaders(token)),
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw _httpError(response, 'Failed to load staff payments');
@@ -613,10 +611,7 @@ class StaffApi {
     final response = await _send(
       () => _client.post(
         _uri('/api/v1/staff/payments/$paymentId/approve'),
-        headers: {
-          ..._authHeaders(token),
-          'Content-Type': 'application/json',
-        },
+        headers: {..._authHeaders(token), 'Content-Type': 'application/json'},
         body: jsonEncode({
           if (remarks != null && remarks.trim().isNotEmpty)
             'remarks': remarks.trim(),
@@ -654,13 +649,8 @@ class StaffApi {
     final response = await _send(
       () => _client.post(
         _uri('/api/v1/staff/payments/$paymentId/reject'),
-        headers: {
-          ..._authHeaders(token),
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({
-          'reason': cleanReason,
-        }),
+        headers: {..._authHeaders(token), 'Content-Type': 'application/json'},
+        body: jsonEncode({'reason': cleanReason}),
       ),
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
@@ -692,7 +682,7 @@ class StaffApi {
   }
 
   Map<String, String> _authHeaders(String token) => {
-        'Authorization': 'Bearer $token',
-        'Accept': 'application/json',
-      };
+    'Authorization': 'Bearer $token',
+    'Accept': 'application/json',
+  };
 }

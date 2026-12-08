@@ -280,7 +280,7 @@ class _AdminQrGenerationScreenState extends State<AdminQrGenerationScreen> {
               ),
               SizedBox(height: 2),
               Text(
-                'Manage QR codes for Score',
+                'Manage QR codes for ScoreOne',
                 style: TextStyle(
                   color: Color(0xFF557A95),
                   fontSize: 13,

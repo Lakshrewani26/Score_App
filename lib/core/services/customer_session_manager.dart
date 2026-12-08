@@ -1,3 +1,5 @@
+import 'session_revocation_handler.dart';
+
 class CustomerUser {
   const CustomerUser({
     required this.id,
@@ -91,6 +93,7 @@ class CustomerSessionManager {
   }) async {
     await _tokenStorage.saveToken(token);
     _currentUser = user;
+    SessionRevocationHandler.markSessionEstablished();
   }
 
   Future<String?> getToken() async {

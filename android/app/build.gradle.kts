@@ -25,6 +25,24 @@ android {
         versionName = flutter.versionName
     }
 
+    buildFeatures {
+        resValues = true
+    }
+
+    flavorDimensions += "env"
+    productFlavors {
+        create("production") {
+            dimension = "env"
+            applicationId = "com.example.score_app"
+            resValue("string", "app_name", "ScoreOne")
+        }
+        create("staging") {
+            dimension = "env"
+            applicationId = "com.example.score_app.staging"
+            resValue("string", "app_name", "ScoreOne")
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.
