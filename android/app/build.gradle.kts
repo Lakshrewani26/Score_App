@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.score_app"
+    namespace = "com.scoreone.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -15,8 +15,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.score_app"
+        applicationId = "com.scoreone.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -33,13 +32,13 @@ android {
     productFlavors {
         create("production") {
             dimension = "env"
-            applicationId = "com.example.score_app"
+            applicationId = "com.scoreone.app"
             resValue("string", "app_name", "ScoreOne")
         }
         create("staging") {
             dimension = "env"
-            applicationId = "com.example.score_app.staging"
-            resValue("string", "app_name", "ScoreOne")
+            applicationId = "com.scoreone.app.staging"
+            resValue("string", "app_name", "ScoreOne Staging")
         }
     }
 

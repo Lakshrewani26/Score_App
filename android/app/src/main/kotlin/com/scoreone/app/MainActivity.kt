@@ -1,4 +1,4 @@
-package com.example.score_app
+package com.scoreone.app
 
 import io.flutter.embedding.android.FlutterActivity
 

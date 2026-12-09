@@ -19,6 +19,7 @@ build/
 
 # Local data and database backups
 backend/data/
+backend/backups/
 backend/reports/catalogue_review/
 *.sql
 *.dump
@@ -37,3 +38,6 @@ htmlcov/
 .idea/
 .vscode/
 build/
+
+# Generated/local APK
+/Score_App.apk
