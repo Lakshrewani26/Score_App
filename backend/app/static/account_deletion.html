@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScoreOne — Account Deletion Request</title>
+  <link rel="stylesheet" href="/static/account_deletion.css" />
+</head>
+<body>
+  <main class="container">
+    <section class="card" aria-labelledby="page-title">
+      <h1 id="page-title">ScoreOne Account Deletion</h1>
+      <p class="subtitle">Request permanent deletion of your ScoreOne Customer account.</p>
+
+      <div class="notice">
+        <strong>What happens when you delete your account:</strong>
+        <ul>
+          <li>Account deletion is permanent and cannot be undone. You will no longer be able to sign in.</li>
+          <li>If your account has no historical business or points transactions, your account and profile are permanently deleted.</li>
+          <li>If your account has associated historical records (such as QR redemptions or points transfers), your personal profile and credentials are removed and your account is anonymized while preserving required historical records.</li>
+        </ul>
+      </div>
+
+      <div id="status-banner" class="alert hidden" role="status" aria-live="polite"></div>
+
+      <!-- Step 1: Credential verification -->
+      <form id="authorize-form" novalidate>
+        <label for="mobile">Registered Mobile Number</label>
+        <input
+          id="mobile"
+          name="mobile"
+          type="tel"
+          autocomplete="tel"
+          maxlength="20"
+          required
+          placeholder="Enter your registered mobile number"
+        />
+
+        <label for="password">Account Password</label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          maxlength="128"
+          required
+          placeholder="Enter your password"
+        />
+
+        <button id="authorize-btn" type="submit" class="btn btn-primary">
+          Verify &amp; Continue
+        </button>
+      </form>
+
+      <!-- Step 2: Explicit final confirmation -->
+      <form id="confirm-form" class="hidden" novalidate>
+        <p class="confirm-heading">Final Confirmation Required</p>
+        <p class="confirm-copy">
+          Your identity has been verified. Confirm below to permanently delete or anonymize your ScoreOne Customer account.
+        </p>
+
+        <label class="checkbox-row" for="ack-checkbox">
+          <input id="ack-checkbox" type="checkbox" />
+          <span>I understand that deleting my ScoreOne account is permanent and cannot be undone.</span>
+        </label>
+
+        <button id="confirm-btn" type="submit" class="btn btn-danger" disabled>
+          Permanently Delete My Account
+        </button>
+        <button id="cancel-btn" type="button" class="btn btn-secondary">
+          Cancel
+        </button>
+      </form>
+
+      <div class="footer-note">
+        <p>
+          <strong>Need help or forgot your password?</strong><br />
+          Customer accounts without password access, as well as Partner and Staff accounts (which are Admin-managed), can request deletion support by emailing
+          <a href="mailto:simtecauto.ind@gmail.com">simtecauto.ind@gmail.com</a>.
+        </p>
+        <p>
+          <a href="https://sites.google.com/view/scoreone-privacypolicy?usp=sharing" target="_blank" rel="noopener noreferrer">
+            Read the ScoreOne Privacy Policy
+          </a>
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/account_deletion.js" defer></script>
+</body>
+</html>

@@ -16,6 +16,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    false,
     text,
     true,
 )
@@ -48,6 +49,12 @@ class User(Base):
     # embedded in the JWT as the "sid" claim. Requests with a mismatched sid are rejected.
     session_token: Mapped[Optional[str]] = mapped_column(
         String(64), nullable=True, index=True
+    )
+    deleted_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    is_anonymized: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
     )
 
     customer_profile: Mapped[Optional[CustomerProfile]] = relationship(
@@ -936,3 +943,77 @@ class Notification(Base):
 
     user: Mapped[User] = relationship(foreign_keys=[user_id])
     order: Mapped[Optional[Order]] = relationship()
+
+
+class AccountDeletionChallenge(Base):
+    """Single-use, short-lived challenge record for external customer account deletion."""
+
+    __tablename__ = "account_deletion_challenges"
+    __table_args__ = (
+        Index("ix_account_deletion_challenges_user_id", "user_id"),
+        Index("ix_account_deletion_challenges_expires_at", "expires_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    jti: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    used_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+
+class AccountDeletionAudit(Base):
+    """Non-PII audit log of completed account deletions that survives hard deletion."""
+
+    __tablename__ = "account_deletion_audits"
+    __table_args__ = (
+        Index("ix_account_deletion_audits_deleted_user_id", "deleted_user_id"),
+        Index("ix_account_deletion_audits_created_at", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    deleted_user_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    role: Mapped[str] = mapped_column(String(20), nullable=False)
+    source: Mapped[str] = mapped_column(String(30), nullable=False)
+    action: Mapped[str] = mapped_column(String(20), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class PublicRateLimit(Base):
+    """Database-backed rate-limit counter for public endpoints across workers."""
+
+    __tablename__ = "public_rate_limits"
+    __table_args__ = (
+        UniqueConstraint(
+            "scope",
+            "identifier_hash",
+            name="uq_public_rate_limits_scope_identifier",
+        ),
+        Index("ix_public_rate_limits_window_start", "window_start"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    scope: Mapped[str] = mapped_column(String(50), nullable=False)
+    identifier_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    window_start: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    attempts: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default="1"
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )

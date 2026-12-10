@@ -51,6 +51,11 @@ from app.schemas.auth import (
     AdminPasswordUpdateResponse,
     AdminUserResponse,
 )
+from app.services.account_deletion_service import (
+    close_active_assignments_for_user,
+    hard_delete_user_and_dependents,
+    user_has_historical_references,
+)
 
 router = APIRouter(prefix="/api/v1/admin", tags=["admin"])
 
@@ -788,6 +793,12 @@ def update_user_status(
             detail="User not found",
         )
 
+    if target_user.is_anonymized:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cannot modify or reactivate an anonymized user account",
+        )
+
     # Reject self-deactivation
     if target_user.id == current_admin.id and not payload.is_active:
         raise HTTPException(
@@ -900,6 +911,12 @@ def update_user(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found",
+        )
+
+    if target_user.is_anonymized:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cannot modify or reactivate an anonymized user account",
         )
 
     updates = payload.model_dump(exclude_unset=True)
@@ -1045,6 +1062,13 @@ def delete_user(
     if target_user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
+    if target_user.is_anonymized:
+        return AdminUserDeleteResponse(
+            message="Account has already been anonymized.",
+            user_id=user_id,
+            action="deactivated",
+        )
+
     if target_user.id == current_admin.id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -1103,92 +1127,21 @@ def delete_user(
             target_user = locked_staff
 
         # Step 4: Evaluate all historical-reference checks while holding the lock
-        has_orders = db.scalar(
-            select(Order.id).where(
-                (Order.partner_id == user_id)
-                | (Order.approved_by == user_id)
-                | (Order.assigned_staff_id == user_id)
-                | (Order.created_by_user_id == user_id)
-            ).limit(1)
-        ) is not None
-        has_order_history = db.scalar(
-            select(OrderStatusHistory.id).where(OrderStatusHistory.changed_by == user_id).limit(1)
-        ) is not None
-        has_stock_requests = db.scalar(
-            select(StockRequest.id).where((StockRequest.partner_id == user_id) | (StockRequest.reviewed_by == user_id)).limit(1)
-        ) is not None
-        has_stock_history = db.scalar(
-            select(StockRequestStatusHistory.id).where(StockRequestStatusHistory.changed_by == user_id).limit(1)
-        ) is not None
-        has_assignments = db.scalar(
-            select(StaffPartnerAssignment.id).where(
-                (StaffPartnerAssignment.staff_id == user_id)
-                | (StaffPartnerAssignment.partner_id == user_id)
-                | (StaffPartnerAssignment.deactivated_by == user_id)
-            ).limit(1)
-        ) is not None
-        has_payments = db.scalar(
-            select(StaffPaymentRecord.id).where(
-                (StaffPaymentRecord.staff_id == user_id)
-                | (StaffPaymentRecord.partner_id == user_id)
-                | (StaffPaymentRecord.recorded_by == user_id)
-            ).limit(1)
-        ) is not None
-        has_payment_history = db.scalar(
-            select(PaymentStatusHistory.id).where(PaymentStatusHistory.changed_by == user_id).limit(1)
-        ) is not None
-        has_qr_batches = db.scalar(
-            select(QrBatch.id).where((QrBatch.target_user_id == user_id) | (QrBatch.created_by == user_id)).limit(1)
-        ) is not None
-        has_qr_codes = db.scalar(
-            select(QrCode.id).where((QrCode.target_user_id == user_id) | (QrCode.redeemed_by == user_id)).limit(1)
-        ) is not None
-        has_point_transactions = db.scalar(
-            select(PointTransaction.id).where(PointTransaction.user_id == user_id).limit(1)
-        ) is not None
-        has_point_transfers = db.scalar(
-            select(PointTransfer.id).where(
-                (PointTransfer.sender_id == user_id) | (PointTransfer.recipient_id == user_id)
-            ).limit(1)
-        ) is not None
-        has_points_rules = db.scalar(
-            select(PointsRule.id).where(
-                (PointsRule.created_by == user_id) | (PointsRule.updated_by == user_id)
-            ).limit(1)
-        ) is not None
-
-        has_history = any([
-            has_orders,
-            has_order_history,
-            has_stock_requests,
-            has_stock_history,
-            has_assignments,
-            has_payments,
-            has_payment_history,
-            has_qr_batches,
-            has_qr_codes,
-            has_point_transactions,
-            has_point_transfers,
-            has_points_rules,
-        ])
+        has_history = user_has_historical_references(db, user_id)
 
         # Step 5: Decide between hard deletion and soft deactivation only after those checks
         if has_history:
             # Step 6: If soft-deactivating, close every active StaffPartnerAssignment
             if target_user.role == "staff" and target_user.is_active:
-                now_utc = datetime.now(timezone.utc)
-                active_assignments = db.scalars(
-                    select(StaffPartnerAssignment).where(
-                        StaffPartnerAssignment.staff_id == target_user.id,
-                        StaffPartnerAssignment.is_active.is_(True),
-                    )
-                ).all()
-                for asgn in active_assignments:
-                    asgn.is_active = False
-                    asgn.deactivated_at = now_utc
-                    asgn.deactivated_by = current_admin.id
+                close_active_assignments_for_user(
+                    db,
+                    user_id=target_user.id,
+                    role=target_user.role,
+                    actor_id=current_admin.id,
+                    now_utc=datetime.now(timezone.utc),
+                )
 
-            # Step 7: Set the Staff account inactive and commit atomically
+            # Step 7: Set the account inactive and commit atomically
             target_user.is_active = False
             target_user.session_token = "REVOKED"
             db.commit()
@@ -1198,13 +1151,11 @@ def delete_user(
                 action="deactivated",
             )
         else:
-            if target_user.customer_profile:
-                db.delete(target_user.customer_profile)
-            if target_user.partner_profile:
-                db.delete(target_user.partner_profile)
-            if target_user.staff_profile:
-                db.delete(target_user.staff_profile)
-            db.delete(target_user)
+            hard_delete_user_and_dependents(
+                db,
+                target_user,
+                original_mobile=target_user.mobile,
+            )
             db.commit()
             return AdminUserDeleteResponse(
                 message="Account deleted successfully.",

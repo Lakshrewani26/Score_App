@@ -39,6 +39,9 @@ EXPECTED_TABLES = {
     "point_transactions",
     "point_transfers",
     "notifications",
+    "account_deletion_challenges",
+    "account_deletion_audits",
+    "public_rate_limits",
 }
 
 INITIAL_EXPECTED_TABLES = EXPECTED_TABLES - {
@@ -50,6 +53,9 @@ INITIAL_EXPECTED_TABLES = EXPECTED_TABLES - {
     "point_transactions",
     "point_transfers",
     "notifications",
+    "account_deletion_challenges",
+    "account_deletion_audits",
+    "public_rate_limits",
 }
 
 
@@ -149,12 +155,18 @@ def test_single_initial_alembic_revision_is_available() -> None:
     scripts = ScriptDirectory.from_config(config)
 
     assert len(scripts.get_heads()) == 1
-    assert len(list(scripts.walk_revisions())) == 14
-    latest_revision = scripts.get_revision("h2i3j4k5l6m7")
+    assert len(list(scripts.walk_revisions())) == 16
+    head_revision = scripts.get_revision("j4k5l6m7n8o9")
+    assert head_revision is not None
+    assert head_revision.down_revision == "i3j4k5l6m7n8"
+    assert scripts.get_heads() == ["j4k5l6m7n8o9"]
+    latest_revision = scripts.get_revision("i3j4k5l6m7n8")
     assert latest_revision is not None
-    assert isinstance(latest_revision.down_revision, tuple)
-    assert set(latest_revision.down_revision) == {"f7a8b9c0d1e2", "g1h2i3j4k5l6"}
-    assert scripts.get_heads() == ["h2i3j4k5l6m7"]
+    assert latest_revision.down_revision == "h2i3j4k5l6m7"
+    merge_revision = scripts.get_revision("h2i3j4k5l6m7")
+    assert merge_revision is not None
+    assert isinstance(merge_revision.down_revision, tuple)
+    assert set(merge_revision.down_revision) == {"f7a8b9c0d1e2", "g1h2i3j4k5l6"}
     pricing_revision = scripts.get_revision("f7a8b9c0d1e2")
     assert pricing_revision is not None
     assert pricing_revision.down_revision == "e6f7a8b9c0d1"

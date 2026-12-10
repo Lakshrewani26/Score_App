@@ -10,9 +10,11 @@ from app.core.security import require_customer
 from app.db.session import get_db
 from app.models import User
 from app.schemas.customer import (
+    CustomerAccountDeleteResponse,
     CustomerBalanceResponse,
     CustomerPointsHistoryResponse,
 )
+from app.services.account_deletion_service import delete_or_anonymize_user
 from app.services.points_service import (
     get_customer_points_history,
     get_user_points_balance,
@@ -97,4 +99,31 @@ def get_customer_history(
         user_id=current_customer.id,
         page=page,
         page_size=page_size,
+    )
+
+
+@router.delete(
+    "/account",
+    response_model=CustomerAccountDeleteResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Delete or anonymize authenticated customer account",
+)
+def delete_customer_account(
+    current_customer: User = Depends(require_customer),
+    db: Session = Depends(get_db),
+) -> CustomerAccountDeleteResponse:
+    """Self-service account deletion for authenticated Customer accounts.
+
+    Hard-deletes the account when no historical references exist; otherwise
+    anonymizes the account and revokes active sessions while preserving
+    historical business records.
+    """
+    result = delete_or_anonymize_user(
+        db,
+        user_id=current_customer.id,
+        actor_id=current_customer.id,
+    )
+    return CustomerAccountDeleteResponse(
+        action=result.action,
+        message=result.message,
     )

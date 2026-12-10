@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import hmac
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -129,6 +131,57 @@ def decode_access_token(token: str) -> dict[str, Any]:
         algorithms=[settings.jwt_algorithm],
         options={"require": ["exp", "sub", "role"]},
     )
+
+
+ACCOUNT_DELETION_PURPOSE = "account_deletion"
+DELETION_TOKEN_EXPIRE_MINUTES = 5
+
+
+def create_deletion_token(
+    subject: str,
+    jti: str,
+    expires_delta: timedelta | None = None,
+) -> str:
+    """Mint a short-lived, purpose-limited JWT for external account deletion.
+
+    Deliberately omits 'role' and 'sid' so decode_access_token() rejects it.
+    """
+    secret_key = get_jwt_secret_key()
+    now = datetime.now(timezone.utc)
+    expire = now + (
+        expires_delta
+        if expires_delta is not None
+        else timedelta(minutes=DELETION_TOKEN_EXPIRE_MINUTES)
+    )
+    payload: dict[str, Any] = {
+        "sub": str(subject),
+        "jti": jti,
+        "purpose": ACCOUNT_DELETION_PURPOSE,
+        "iat": now,
+        "nbf": now,
+        "exp": expire,
+    }
+    return jwt.encode(payload, secret_key, algorithm=settings.jwt_algorithm)
+
+
+def decode_deletion_token(token: str) -> dict[str, Any]:
+    """Decode and validate a purpose-limited external account deletion JWT."""
+    secret_key = get_jwt_secret_key()
+    payload = jwt.decode(
+        token,
+        secret_key,
+        algorithms=[settings.jwt_algorithm],
+        options={"require": ["exp", "sub", "purpose", "jti"]},
+    )
+    if payload.get("purpose") != ACCOUNT_DELETION_PURPOSE:
+        raise jwt.InvalidTokenError("Invalid deletion token purpose")
+    return payload
+
+
+def hmac_identifier(value: str) -> str:
+    """Return an HMAC-SHA256 hex digest for rate-limit keys without storing raw PII."""
+    secret_key = get_jwt_secret_key().encode("utf-8")
+    return hmac.new(secret_key, value.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 def _verify_session_token(payload: dict[str, Any], user: User) -> None:

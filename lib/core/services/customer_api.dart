@@ -37,14 +37,42 @@ class CustomerAuthResponse {
   }
 }
 
+class CustomerAccountDeleteResponse {
+  const CustomerAccountDeleteResponse({
+    required this.action,
+    required this.message,
+  });
+
+  final String action;
+  final String message;
+
+  factory CustomerAccountDeleteResponse.fromJson(Map<String, dynamic> json) {
+    final rawAction = json['action'];
+    final rawMessage = json['message'];
+    if (rawAction is! String ||
+        (rawAction != 'deleted' && rawAction != 'anonymized') ||
+        rawMessage is! String) {
+      throw const FormatException(
+        'Customer account delete response is invalid',
+      );
+    }
+
+    return CustomerAccountDeleteResponse(
+      action: rawAction,
+      message: rawMessage,
+    );
+  }
+}
+
 class CustomerApi {
   CustomerApi({
     http.Client? client,
     String? baseUrl,
     CustomerSessionManager? sessionManager,
-  }) : _client = client ?? http.Client(),
-       _baseUrl = (baseUrl ?? AppConfig.baseUrl).replaceAll(RegExp(r'/+$'), ''),
-       _sessionManager = sessionManager ?? CustomerSessionManager.instance;
+  })  : _client = client ?? http.Client(),
+        _baseUrl =
+            (baseUrl ?? AppConfig.baseUrl).replaceAll(RegExp(r'/+$'), ''),
+        _sessionManager = sessionManager ?? CustomerSessionManager.instance;
 
   final http.Client _client;
   final String _baseUrl;
@@ -199,15 +227,13 @@ class CustomerApi {
 
     http.Response response;
     try {
-      response = await _client
-          .get(
-            Uri.parse('$_baseUrl/api/v1/auth/customer/me'),
-            headers: {
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $effectiveToken',
-            },
-          )
-          .timeout(const Duration(seconds: 15));
+      response = await _client.get(
+        Uri.parse('$_baseUrl/api/v1/auth/customer/me'),
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $effectiveToken',
+        },
+      ).timeout(const Duration(seconds: 15));
     } on TimeoutException {
       throw const CustomerApiException(
         'Connection timed out. Please check your network.',
@@ -254,15 +280,13 @@ class CustomerApi {
 
     http.Response response;
     try {
-      response = await _client
-          .get(
-            Uri.parse('$_baseUrl/api/v1/customer/balance'),
-            headers: {
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $effectiveToken',
-            },
-          )
-          .timeout(const Duration(seconds: 15));
+      response = await _client.get(
+        Uri.parse('$_baseUrl/api/v1/customer/balance'),
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $effectiveToken',
+        },
+      ).timeout(const Duration(seconds: 15));
     } on TimeoutException {
       throw const CustomerApiException(
         'Connection timed out. Please check your network.',
@@ -313,17 +337,15 @@ class CustomerApi {
 
     http.Response response;
     try {
-      response = await _client
-          .get(
-            Uri.parse(
-              '$_baseUrl/api/v1/customer/points-history?page=$page&page_size=$pageSize',
-            ),
-            headers: {
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $effectiveToken',
-            },
-          )
-          .timeout(const Duration(seconds: 15));
+      response = await _client.get(
+        Uri.parse(
+          '$_baseUrl/api/v1/customer/points-history?page=$page&page_size=$pageSize',
+        ),
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $effectiveToken',
+        },
+      ).timeout(const Duration(seconds: 15));
     } on TimeoutException {
       throw const CustomerApiException(
         'Connection timed out. Please check your network.',
@@ -351,6 +373,59 @@ class CustomerApi {
         throw const FormatException('Expected JSON object');
       }
       return CustomerPointsHistoryResponse.fromJson(body);
+    } on FormatException {
+      throw CustomerApiException(
+        'Invalid response received from server',
+        statusCode: response.statusCode,
+      );
+    }
+  }
+
+  Future<CustomerAccountDeleteResponse> deleteAccount({String? token}) async {
+    final effectiveToken = token ?? await _sessionManager.getToken();
+    if (effectiveToken == null || effectiveToken.isEmpty) {
+      throw const CustomerApiException(
+        'Not authenticated: no bearer token available',
+        statusCode: 401,
+      );
+    }
+
+    http.Response response;
+    try {
+      response = await _client.delete(
+        Uri.parse('$_baseUrl/api/v1/customer/account'),
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $effectiveToken',
+        },
+      ).timeout(const Duration(seconds: 15));
+    } on TimeoutException {
+      throw const CustomerApiException(
+        'Connection timed out. Please check your network.',
+      );
+    } on http.ClientException catch (error) {
+      throw CustomerApiException('Network error: ${error.message}');
+    }
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      var message = 'Failed to delete account';
+      try {
+        final body = jsonDecode(response.body);
+        if (body is Map<String, dynamic> && body['detail'] is String) {
+          message = body['detail'] as String;
+        }
+      } on FormatException {
+        // Keep status-based message
+      }
+      _throwCustomerException(message, response.statusCode);
+    }
+
+    try {
+      final body = jsonDecode(response.body);
+      if (body is! Map<String, dynamic>) {
+        throw const FormatException('Expected JSON object');
+      }
+      return CustomerAccountDeleteResponse.fromJson(body);
     } on FormatException {
       throw CustomerApiException(
         'Invalid response received from server',

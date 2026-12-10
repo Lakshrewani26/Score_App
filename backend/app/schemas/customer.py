@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Optional
+from typing import Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -116,3 +116,8 @@ class CustomerPointsHistoryResponse(BaseModel):
         default=False,
         description="Whether a preceding page exists",
     )
+
+
+class CustomerAccountDeleteResponse(BaseModel):
+    action: Literal["deleted", "anonymized"]
+    message: str
